@@ -1,13 +1,7 @@
 /**
  * components/SeasonHome.js
  *
- * Shared presentation component for season homepage leaderboards.
- * Used by both:
- * - pages/index.js (temporary S18)
- * - pages/drag-race/[franchise]/[season]/index.js (canonical)
- *
- * Accepts season title as prop to remain dynamic.
- * All styling uses original large/spacious design from pages/index.js.
+ * Public leaderboards for pages/drag-race/[franchise]/[season]/index.js.
  */
 
 import React from "react";
@@ -15,6 +9,10 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { seasonQueenRoute, seasonCategoryRoute, seasonUserRoute } from "../lib/routeHelpers";
 import { getQueenImagePath } from "../lib/queenImagePath";
+import LeaderboardLayout from "./LeaderboardLayout";
+import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
+import FeaturedLooks from "./FeaturedLooks";
+import OverallApproval from "./OverallApproval";
 
 function slugify(str) {
   return (str || "")
@@ -23,7 +21,27 @@ function slugify(str) {
     .replace(/^-+|-+$/g, "");
 }
 
-export default function SeasonHome({ initialLooks, initialCategories, initialUsers, seasonTitle, franchiseSlug, seasonNumber }) {
+function SeasonOverview({ isMobile, approval, featuredLooks, seasonNumber, franchiseSlug }) {
+  const panelStyle = { ...styles.tableWrapper, margin: 0, width: "100%" };
+  return (
+    <section>
+      <h2 style={styles.sectionTitle}>Season {seasonNumber} Overview</h2>
+      <p style={styles.sectionSubtitle}>Overall season reception and featured runway looks.</p>
+      <div style={{ display: "grid", gap: "16px", margin: "16px auto", textAlign: "center", width: isMobile ? "98%" : "100%" }}>
+        <div style={panelStyle}>
+          <LeaderboardHeaderBand title="Overall Public Approval" />
+          <OverallApproval {...approval} />
+        </div>
+        <div style={panelStyle}>
+          <LeaderboardHeaderBand title={`Top TOOTs of Season ${seasonNumber}`} />
+          <FeaturedLooks selection={featuredLooks} franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function SeasonHome({ initialLooks, initialCategories, initialUsers, featuredLooks, seasonApproval, seasonTitle, franchiseSlug, seasonNumber }) {
   const router = useRouter();
   // Mobile detection
   const [isMobile, setIsMobile] = React.useState(false);
@@ -93,9 +111,9 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
         Click on any queen, category, or user to see more detailed stats and associated looks.
       </p>
 
-      <div style={mergeStyles(styles.leaderboardsContainer, isMobile ? styles.leaderboardsContainerMobile : {})}>
-        {/* Queens Leaderboard */}
-        <div style={mergeStyles(styles.leaderboardSection, isMobile ? styles.leaderboardSectionMobile : {})}>
+      <LeaderboardLayout>
+        <SeasonOverview isMobile={isMobile} approval={seasonApproval} featuredLooks={featuredLooks} seasonNumber={seasonNumber} franchiseSlug={franchiseSlug} />
+        <div>
           <h2 style={styles.sectionTitle}>Queens Leaderboard
           </h2>
           <p style={styles.sectionSubtitle}>Queens ranked by approval percentage across all votes from all users</p>
@@ -193,9 +211,7 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
             </div>
           )}
         </div>
-
-        {/* Categories Leaderboard */}
-        <div style={mergeStyles(styles.leaderboardSection, isMobile ? styles.leaderboardSectionMobile : {})}>
+        <div>
           <h2 style={styles.sectionTitle}>Categories Leaderboard
           </h2>
           <p style={styles.sectionSubtitle}>Categories ranked by approval percentage across all votes from all users</p>
@@ -262,9 +278,7 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
             </div>
           )}
         </div>
-
-        {/* Users Leaderboard */}
-        <div style={mergeStyles(styles.leaderboardSection, isMobile ? styles.leaderboardSectionMobile : {})}>
+        <div>
           <h2 style={styles.sectionTitle}>Users Panel</h2>
           <p style={styles.sectionSubtitle}>All users who have ranked looks this season</p>
           {initialUsers.length === 0 && (
@@ -362,7 +376,7 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
             </div>
           )}
         </div>
-      </div>
+      </LeaderboardLayout>
     </div>
   );
 }
@@ -409,30 +423,15 @@ const styles = {
     opacity: 0.9,
     marginTop: "16px",
   },
-  leaderboardsContainer: {
-    display: "flex",
-    gap: "64px",
-    justifyContent: "center",
-    flexWrap: "wrap",
-  },
-  leaderboardsContainerMobile: {
-    display: "block",
-  },
-  leaderboardSection: {
-    flex: "0",
-    minWidth: "fit-content",
-  },
-  leaderboardSectionMobile: {
-    marginBottom: "16px",
-  },
   tableWrapper: {
-    marginTop: "16px",
     borderRadius: "16px",
-    overflow: "hidden",
+    overflowX: "auto",
     border: "2px solid var(--theme-element-border)",
     background: "var(--theme-element-fill)",
     margin: "16px auto",
     width: "fit-content",
+    maxWidth: "100%",
+    boxSizing: "border-box",
   },
   table: {
     borderCollapse: "collapse",

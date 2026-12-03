@@ -67,7 +67,7 @@ function ShrinkToFitName({ children, onClick }) {
   );
 }
 
-function LookImagePreview({ src, alt }) {
+export function LookImagePreview({ src, alt, contain = false, onReady }) {
   const [status, setStatus] = useState(src ? "loading" : "missing");
   const imageRef = useRef(null);
 
@@ -80,10 +80,15 @@ function LookImagePreview({ src, alt }) {
 
   useLayoutEffect(() => {
     const image = imageRef.current;
-    if (image?.complete && image.naturalWidth === 0) {
-      markFailed(image);
+    if (image?.complete) {
+      if (image.naturalWidth === 0) markFailed(image);
+      else setStatus("loaded");
     }
   }, [markFailed]);
+
+  useEffect(() => {
+    if (status !== "loading") onReady?.();
+  }, [status, onReady]);
 
   if (!src || status === "failed") {
     return (
@@ -105,12 +110,13 @@ function LookImagePreview({ src, alt }) {
         <img
           ref={imageRef}
           src={src}
-          alt=""
+          alt={contain ? alt : ""}
           width="764"
           height="1079"
           decoding="async"
           style={{
             ...styles.image,
+            ...(contain && { objectFit: "contain" }),
             visibility: status === "failed" ? "hidden" : "visible",
           }}
           onLoad={() => setStatus("loaded")}

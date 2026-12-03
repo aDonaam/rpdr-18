@@ -1,0 +1,32 @@
+.container {
+  container: leaderboards / inline-size;
+}
+
+.layout {
+  --column-capacity: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--column-count), minmax(0, 724px));
+  justify-content: center;
+  align-items: start;
+  column-gap: 32px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: 16px;
+}
+
+/* Each threshold fits 640px per column and 32px between columns. */
+@container leaderboards (min-width: 1312px) {
+  .layout { --column-capacity: 2; }
+}
+
+@container leaderboards (min-width: 1984px) {
+  .layout { --column-capacity: 3; }
+}
+
+@container leaderboards (min-width: 2656px) {
+  .layout { --column-capacity: 4; }
+}

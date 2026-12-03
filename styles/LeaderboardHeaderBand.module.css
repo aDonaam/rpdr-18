@@ -1,0 +1,22 @@
+.band {
+  padding: 10px 16px 16px;
+  border-bottom: 2px solid var(--theme-element-border);
+  background: var(--theme-element-fill);
+  color: var(--theme-element-text-secondary);
+  font-size: 20px;
+  /* Collapsed table borders contribute only one pixel to the header row. */
+  line-height: 29px;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: none;
+}
+
+@media (max-width: 600px) {
+  .band {
+    padding: 8px 4px 10px;
+    font-size: 13px;
+    line-height: 19px;
+  }
+}

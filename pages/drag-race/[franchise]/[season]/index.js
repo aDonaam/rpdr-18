@@ -23,12 +23,14 @@ import { getSeasonHomeData } from "../../../../lib/seasonHomeData";
 import { getSeasonNavContext } from "../../../../lib/seasonNavData";
 import SeasonHome from "../../../../components/SeasonHome";
 
-export default function CanonicalSeasonHome({ initialLooks, initialCategories, initialUsers, seasonNumber, franchiseSlug }) {
+export default function CanonicalSeasonHome({ initialLooks, initialCategories, initialUsers, featuredLooks, seasonApproval, seasonNumber, franchiseSlug }) {
   return (
     <SeasonHome
       initialLooks={initialLooks}
       initialCategories={initialCategories}
       initialUsers={initialUsers}
+      featuredLooks={featuredLooks}
+      seasonApproval={seasonApproval}
       seasonTitle={`Season ${seasonNumber} Public Leaderboards`}
       franchiseSlug={franchiseSlug}
       seasonNumber={seasonNumber}
