@@ -9,19 +9,16 @@
  */
 
 import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/router";
+import { useVotes } from "../lib/useVotes";
 import LookCard from "./LookCard";
 import { supabase } from "../lib/supabaseClient";
 import { getQueenImagePath } from "../lib/queenImagePath";
 
 export default function QueenPage({ initialLooks, queenName: initialQueenName, queenSlug: initialQueenSlug, queenImagePath: initialQueenImagePath, initialPublicRank, initialTotalQueens, allLooksData: initialAllLooksData, allVotesData: initialAllVotesData, categorySequenceMap = {}, franchiseSlug, seasonNumber }) {
-  const router = useRouter();
   const [queenName, setQueenName] = useState(initialQueenName);
   const [queenSlug, setQueenSlug] = useState(initialQueenSlug);
   const [queenImagePath, setQueenImagePath] = useState(initialQueenImagePath);
-  const [user, setUser] = useState(null);
-  const [userInitialized, setUserInitialized] = useState(false);
-  const [votes, setVotes] = useState({});
+  const { user, votes, submitVote } = useVotes();
   const [looks, setLooks] = useState(initialLooks);
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
@@ -214,7 +211,7 @@ export default function QueenPage({ initialLooks, queenName: initialQueenName, q
       }
 
       // Calculate user rank across all queens (only if user is logged in)
-      if (user && user.user_id) {
+      if (user && user.userId) {
         try {
           let allLooksData, allVotesData;
           if (!userRankDataCache.current) {
@@ -238,7 +235,7 @@ export default function QueenPage({ initialLooks, queenName: initialQueenName, q
               Object.entries(appearanceLooks).forEach(([appearanceId, lookIds]) => {
                 let toots = 0, total = 0;
                 (allVotesData || []).forEach((vote) => {
-                  if (vote.user_id === user.user_id && lookIds.includes(vote.look_uuid)) {
+                  if (vote.user_id === user.userId && lookIds.includes(vote.look_uuid)) {
                     if (vote.vote === "TOOT") toots += 1;
                     total += 1;
                   }
@@ -285,68 +282,13 @@ export default function QueenPage({ initialLooks, queenName: initialQueenName, q
     calculateStats();
   }, [looks, votes, user, queenName]);
 
-  // Initialize user from localStorage on mount
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const savedUser = window.localStorage.getItem("rr_user");
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setUser({ ...parsed, user_id: parsed.userId || parsed.user_id || parsed.id });
-      } catch (err) {
-        console.error("Failed to parse stored user:", err);
-      }
-    }
-    setUserInitialized(true);
-  }, []);
-
-  // Sync looks/name/slug/portrait when server props change (e.g. client-side
-  // navigation between two queen pages reuses this component and gets fresh SSR props)
   useEffect(() => {
     setLooks(initialLooks);
-    setQueenName(initialQueenName || "");
-    setQueenSlug(initialQueenSlug || "");
-    setQueenImagePath(initialQueenImagePath || null);
-  }, [initialLooks, initialQueenName, initialQueenSlug, initialQueenImagePath]);
-
-  // Fetch user's votes when user is initialized
-  useEffect(() => {
-    async function fetchUserVotes() {
-      if (!userInitialized) return;
-
-      let userVotes = {};
-      if (user && user.user_id) {
-        const { data: userVotesData } = await supabase
-          .from("votes")
-          .select("look_uuid, vote")
-          .eq("user_id", user.user_id);
-        (userVotesData || []).forEach((row) => {
-          userVotes[row.look_uuid] = row.vote;
-        });
-      }
-      setVotes(userVotes);
-    }
-
-    fetchUserVotes();
-  }, [user, userInitialized]);
+  }, [initialLooks]);
 
   async function handleVote(lookUuid, value) {
-    if (!user) { router.push("/login"); return; }
+    if (!(await submitVote(lookUuid, value))) return;
 
-    // Update local state
-    setVotes((prev) => ({ ...prev, [lookUuid]: value }));
-    // Persist to Supabase
-    await fetch(`/api/vote`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        look_uuid: lookUuid,
-        user_id: user.userId || user.user_id,
-        vote: value,
-      }),
-    });
-
-    // Fetch latest approval and vote count for this look
     try {
       const { data: votes, error } = await supabase
         .from("votes")
@@ -452,7 +394,7 @@ export default function QueenPage({ initialLooks, queenName: initialQueenName, q
               key={look.id}
               look={look}
               userVote={votes[look.id] || null}
-              onVote={(ignoredLookId, voteValue) => handleVote(look.id, voteValue)}
+              onVote={handleVote}
               headerMode="queen"
               franchiseSlug={franchiseSlug}
               seasonNumber={seasonNumber}

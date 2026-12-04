@@ -267,6 +267,8 @@ export default function LookCard({ look, userVote = null, onVote, headerMode = "
   );
   const [voteCount, setVoteCount] = useState(look?.overallVoteCount || 0);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const savingRef = useRef(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -298,47 +300,16 @@ export default function LookCard({ look, userVote = null, onVote, headerMode = "
   const categoryIsLink = headerMode !== "category";
 
   async function handleClick(vote) {
-    if (saving) return;
-
-    // Preserve the parent-owned optimistic update that also drives approval
-    // sorting on the All Looks page.
-    if (onVote) onVote(look.id, vote);
-
-    let userId = null;
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("rr_user");
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          userId = parsed?.userId || parsed?.user_id || null;
-        } catch { }
-      }
-    }
-
-    if (!userId) {
-      router.push("/login");
-      return;
-    }
-
+    if (savingRef.current || !onVote) return;
+    savingRef.current = true;
     setSaving(true);
+    setSaveError("");
     try {
-      const res = await fetch("/api/vote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          look_uuid: look.id,
-          user_id: userId,
-          vote,
-        }),
-      });
-
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        console.error("Vote save failed:", data || res.statusText);
-      }
-    } catch (err) {
-      console.error("Error sending vote to Supabase:", err);
+      await onVote(look.id, vote);
+    } catch (error) {
+      setSaveError(error.message);
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -401,6 +372,7 @@ export default function LookCard({ look, userVote = null, onVote, headerMode = "
         </button>
       </div>
 
+      {saveError && <div role="alert" style={styles.voteNote}>{saveError}</div>}
       <div style={styles.voteSummary}>
         <div suppressHydrationWarning style={styles.voteNote}>
           {userVote === "TOOT"

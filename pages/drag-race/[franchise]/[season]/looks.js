@@ -19,7 +19,7 @@
  */
 
 import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/router";
+import { useVotes } from "../../../../lib/useVotes";
 import LookCard from "../../../../components/LookCard";
 import { supabase } from "../../../../lib/supabaseClient";
 import { getLooksPageData } from "../../../../lib/looksPageData";
@@ -30,10 +30,7 @@ import { getSeasonNavContext } from "../../../../lib/seasonNavData";
  * Displays all looks for a season with chronological/approval sorting and voting.
  */
 function LooksPage({ initialLooks = [], initialPublicApproval = null, initialUserApproval = null, categorySequenceMap = {}, franchiseSlug = "", seasonNumber = null }) {
-  const router = useRouter();
-  const [user, setUser] = useState(null);
-  const [userInitialized, setUserInitialized] = useState(false);
-  const [votes, setVotes] = useState({});
+  const { user, votes, submitVote } = useVotes();
   const [looks, setLooks] = useState(initialLooks);
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
@@ -142,56 +139,11 @@ function LooksPage({ initialLooks = [], initialPublicApproval = null, initialUse
   }
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const savedUser = window.localStorage.getItem("rr_user");
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setUser({ ...parsed, user_id: parsed.userId || parsed.user_id || parsed.id });
-      } catch (err) {
-        console.error("Failed to parse stored user:", err);
-      }
-    }
-    setUserInitialized(true);
-  }, []);
-
-  useEffect(() => {
     setLooks(initialLooks);
   }, [initialLooks]);
 
-  useEffect(() => {
-    async function fetchUserVotes() {
-      if (!userInitialized) return;
-
-      let userVotes = {};
-      if (user && user.user_id) {
-        const { data: userVotesData } = await supabase
-          .from("votes")
-          .select("look_uuid, vote")
-          .eq("user_id", user.user_id);
-        (userVotesData || []).forEach((row) => {
-          userVotes[row.look_uuid] = row.vote;
-        });
-      }
-      setVotes(userVotes);
-    }
-
-    fetchUserVotes();
-  }, [user, userInitialized]);
-
   async function handleVote(lookUuid, value) {
-    if (!user) { router.push("/login"); return; }
-
-    setVotes((prev) => ({ ...prev, [lookUuid]: value }));
-    await fetch(`/api/vote`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        look_uuid: lookUuid,
-        user_id: user.userId || user.user_id || user.id,
-        vote: value,
-      }),
-    });
+    if (!(await submitVote(lookUuid, value))) return;
 
     try {
       const { data: votes, error } = await supabase
@@ -281,7 +233,7 @@ function LooksPage({ initialLooks = [], initialPublicApproval = null, initialUse
               key={look.id}
               look={look}
               userVote={votes[look.id] || null}
-              onVote={(ignoredLookId, voteValue) => handleVote(look.id, voteValue)}
+              onVote={handleVote}
               franchiseSlug={franchiseSlug}
               seasonNumber={seasonNumber}
             />

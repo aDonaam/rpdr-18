@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/router";
+import { useVotes } from "../lib/useVotes";
 import LookCard from "./LookCard";
 import { supabase } from "../lib/supabaseClient";
 
@@ -25,12 +25,9 @@ export default function CategoryPage({
   franchiseSlug,
   seasonNumber,
 }) {
-  const router = useRouter();
   const [categoryName, setCategoryName] = useState(initialCategoryName);
   const [categorySlug, setCategorySlug] = useState(initialCategorySlug);
-  const [user, setUser] = useState(null);
-  const [userInitialized, setUserInitialized] = useState(false);
-  const [votes, setVotes] = useState({});
+  const { user, votes, submitVote } = useVotes();
   const [looks, setLooks] = useState(initialLooks);
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
@@ -225,12 +222,12 @@ export default function CategoryPage({
       setPublicRank(currentCategoryRow ? currentCategoryRow.rank : null);
 
       // Calculate user rank across all categories (only if user is logged in)
-      if (user && user.user_id) {
+      if (user && user.userId) {
         const categoryUserApprovals = {};
         Object.entries(categoryLooks).forEach(([catId, lookIds]) => {
           let toots = 0, total = 0;
           allVotesData.forEach((vote) => {
-            if (vote.user_id === user.user_id && lookIds.includes(vote.look_uuid)) {
+            if (vote.user_id === user.userId && lookIds.includes(vote.look_uuid)) {
               if (vote.vote === "TOOT") toots += 1;
               total += 1;
             }
@@ -264,59 +261,9 @@ export default function CategoryPage({
     calculateStats();
   }, [looks, votes, user]);
 
-  // Initialize user from localStorage on mount
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const savedUser = window.localStorage.getItem("rr_user");
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        setUser({ ...parsed, user_id: parsed.userId || parsed.user_id || parsed.id });
-      } catch (err) {
-        console.error("Failed to parse stored user:", err);
-      }
-    }
-    setUserInitialized(true);
-  }, []);
-
-  // Fetch user's votes when user is initialized
-  useEffect(() => {
-    async function fetchUserVotes() {
-      if (!userInitialized) return;
-
-      let userVotes = {};
-      if (user && user.user_id) {
-        const { data: userVotesData } = await supabase
-          .from("votes")
-          .select("look_uuid, vote")
-          .eq("user_id", user.user_id);
-        (userVotesData || []).forEach((row) => {
-          userVotes[row.look_uuid] = row.vote;
-        });
-      }
-      setVotes(userVotes);
-    }
-
-    fetchUserVotes();
-  }, [user, userInitialized]);
-
   async function handleVote(lookUuid, value) {
-    if (!user) { router.push("/login"); return; }
+    if (!(await submitVote(lookUuid, value))) return;
 
-    // Update local state
-    setVotes((prev) => ({ ...prev, [lookUuid]: value }));
-    // Persist to Supabase
-    await fetch(`/api/vote`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        look_uuid: lookUuid,
-        user_id: user.userId || user.user_id,
-        vote: value,
-      }),
-    });
-
-    // Fetch latest approval and vote count for this look directly from Supabase for immediate update
     try {
       const { data: voteRows, error } = await supabase
         .from("votes")
@@ -408,7 +355,7 @@ export default function CategoryPage({
                 key={look.id}
                 look={look}
                 userVote={votes[look.id] || null}
-                onVote={(ignoredLookId, voteValue) => handleVote(look.id, voteValue)}
+                onVote={handleVote}
                 headerMode="category"
                 franchiseSlug={franchiseSlug}
                 seasonNumber={seasonNumber}

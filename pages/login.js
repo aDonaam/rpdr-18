@@ -1,8 +1,12 @@
 // pages/login.js
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { sessionRequest, useSession } from "../lib/session";
 
 export default function LoginPage() {
+  const { acceptUser } = useSession();
+  const [submitting, setSubmitting] = useState(false);
+  const [retryAfter, setRetryAfter] = useState(0);
 
   const [username, setUsername] = useState("");
   const [pin, setPin] = useState("");
@@ -25,78 +29,33 @@ export default function LoginPage() {
     }
   }, []);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  useEffect(() => {
+    if (retryAfter <= 0) return;
+    const timer = setTimeout(() => setRetryAfter((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [retryAfter]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (submitting || retryAfter > 0) return;
+    setSubmitting(true);
     setError("");
-
+    setInfo("Logging in...");
     try {
-      setInfo("Logging in...");
-
-      const res = await fetch(`/api/rr-login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, pin }),
-      });
-
-      const ct = res.headers.get("content-type") || "";
-      const text = await res.text();
-
-      if (!ct.includes("application/json")) {
-        throw new Error(`Login API returned non-JSON (${res.status}). Got: ${text.slice(0, 80)}...`);
-      }
-
-      let data;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(`Login API returned invalid JSON. Got: ${text.slice(0, 80)}...`);
-      }
-
-
-      if (data.success) {
-        // 1) save login state
-        window.localStorage.setItem(
-          "rr_user",
-          JSON.stringify({ username: data.username, userId: data.userId })
-        );
-        window.dispatchEvent(new Event("rr-auth-changed"));
-
-        // 2) fire-and-forget vote rehydration (DON'T await)
-        (async () => {
-          try {
-            const r = await fetch(
-              `/api/user-votes?user_id=${encodeURIComponent(data.userId)}`
-            );
-
-            const ct2 = r.headers.get("content-type") || "";
-            const t2 = await r.text();
-            if (!ct2.includes("application/json")) {
-              console.error("user-votes returned non-JSON:", r.status, t2.slice(0, 120));
-              return;
-            }
-
-            const j = JSON.parse(t2);
-            if (j?.success && j.votes) {
-              window.localStorage.setItem(`rr_votes_${data.username}`, JSON.stringify(j.votes));
-            }
-          } catch (e) {
-            console.error("vote rehydrate failed", e);
-          }
-        })();
-
-
-        // 3) redirect to the platform root (no contextual return-to-origin yet)
+      const response = await sessionRequest("/api/rr-login", { username, pin });
+      const data = await response.json();
+      if (response.ok && data.success) {
+        acceptUser({ username: data.username, userId: data.userId });
         window.location.replace("/");
         return;
-      } else {
-        setError(data.error || "Login failed. Please try again.");
-        setInfo("Logging in will route you to the domain hub page.");
-        return;
       }
-    } catch (err) {
-      console.error("Login error", err);
+      if (response.status === 429) setRetryAfter(data.retryAfter || 1);
+      setError(data.error || "Unable to sign in. Please try again.");
+    } catch {
+      setError("Unable to sign in. Please try again.");
+    } finally {
+      setSubmitting(false);
       setInfo("Logging in will route you to the domain hub page.");
-      setError(err?.message || "Network error while logging in.");
     }
   }
 
@@ -244,8 +203,8 @@ export default function LoginPage() {
             />
           </label>
 
-          <button type="submit" style={buttonStyle}>
-            Log in
+          <button type="submit" disabled={submitting || retryAfter > 0} style={buttonStyle}>
+            {retryAfter > 0 ? "Try again in " + retryAfter + "s" : "Log in"}
           </button>
 
           {error && <div style={errorStyle}>{error}</div>}

@@ -8,29 +8,14 @@
  * does not render here - this page sits above any single season.
  */
 
-import { useEffect, useState } from "react";
+import { useSession } from "../../lib/session";
 import Link from "next/link";
 import { getAvailableSeasons } from "../../lib/dragRaceProjectData";
 import { seasonRoute } from "../../lib/routeHelpers";
 
 export default function DragRaceProjectHome({ seasons }) {
-  const [username, setUsername] = useState(null);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem("rr_user");
-
-      if (storedUser) {
-        const parsedUser = JSON.parse(storedUser);
-        setUsername(parsedUser?.username || null);
-      }
-    } catch {
-      setUsername(null);
-    }
-
-    setIsHydrated(true);
-  }, []);
+  const { user } = useSession();
+  const username = user?.username;
 
   return (
     <div style={styles.page}>
@@ -40,7 +25,7 @@ export default function DragRaceProjectHome({ seasons }) {
         </h1>
 
         <div className="hub-auth-area" style={styles.authArea}>
-          {isHydrated &&
+          {user !== undefined &&
             (username ? (
               <div style={styles.loggedInGroup}>
                 <span style={styles.loggedInText}>

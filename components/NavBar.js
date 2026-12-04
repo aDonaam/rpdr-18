@@ -1,6 +1,7 @@
 // components/NavBar.js
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useSession } from "../lib/session";
 import {
   dragRaceHomeRoute,
   seasonRoute,
@@ -14,7 +15,7 @@ const DEFAULT_SEASON_NUMBER = 18;
 
 export default function NavBar({ seasonNav }) {
   const [openMenu, setOpenMenu] = useState(null);
-  const [user, setUser] = useState(null);
+  const { user } = useSession();
   const [isMobile, setIsMobile] = useState(false);
 
   const queensBtnRef = useRef(null);
@@ -50,24 +51,6 @@ export default function NavBar({ seasonNav }) {
   // Ready states
   const queensReady = queens.length > 0;
   const categoriesReady = categories.length > 0;
-
-  // User auth state
-  useEffect(() => {
-    const readUser = () => {
-      if (typeof window === "undefined") return;
-      const raw = window.localStorage.getItem("rr_user");
-      setUser(raw ? JSON.parse(raw) : null);
-    };
-
-    readUser();
-    window.addEventListener("storage", readUser);
-    window.addEventListener("rr-auth-changed", readUser);
-
-    return () => {
-      window.removeEventListener("storage", readUser);
-      window.removeEventListener("rr-auth-changed", readUser);
-    };
-  }, []);
 
   function toggleMenu(name) {
     setOpenMenu((prev) => (prev === name ? null : name));

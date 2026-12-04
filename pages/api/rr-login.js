@@ -1,74 +1,25 @@
-// pages/api/rr-login.js
-import { supabaseAdmin } from "../../lib/supabaseAdmin";
+import { authRequest, signIn, unavailable, writeSessionCookie } from "../../lib/server/auth";
+
+export const config = { api: { bodyParser: { sizeLimit: "16kb" } } };
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    res.status(405).json({ success: false, error: "Method not allowed" });
-    return;
+  if (!authRequest(req, res, "POST")) return;
+  const username = typeof req.body?.username === "string" ? req.body.username.trim() : "";
+  const pin = typeof req.body?.pin === "string" ? req.body.pin.trim() : "";
+  if (!username || !pin) {
+    return res.status(400).json({ success: false, error: "Enter your username and PIN." });
   }
 
   try {
-    const { username, pin } = req.body || {};
-    if (!username || !pin) {
-      res
-        .status(400)
-        .json({ success: false, error: "Username and PIN are required." });
-      return;
+    const result = await signIn(req, username, pin);
+    if (result?.retry) {
+      res.setHeader("Retry-After", String(result.retry));
+      return res.status(429).json({ success: false, error: "Please wait before trying again.", retryAfter: result.retry });
     }
-
-    const { data, error } = await supabaseAdmin
-      .from("users")
-      .select("user_id, username, pin_hash")
-      .ilike("username", username.trim())
-      .maybeSingle();
-
-    if (error) {
-  console.error("Supabase login error:", error);
-  return res.status(500).json({
-    success: false,
-    error: "Error reading users table.",
-    debug: {
-      message: error.message,
-      details: error.details,
-      hint: error.hint,
-      code: error.code,
-    },
-  });
-}
-
-
-    if (!data) {
-      res.status(200).json({
-        success: false,
-        error: "Account not found. Please contact Andrew to be added.",
-      });
-      return;
-    }
-
-    // For now: plain compare. Later you can use a proper hash check.
-    if (data.pin_hash !== pin.trim()) {
-      res
-        .status(200)
-        .json({ success: false, error: "Incorrect PIN for this username." });
-      return;
-    }
-
-    // Update last_login
-    await supabaseAdmin
-      .from("users")
-      .update({ last_login: new Date().toISOString() })
-      .eq("user_id", data.user_id);
-
-    res.status(200).json({
-      success: true,
-      username: data.username,
-      userId: data.user_id,
-    });
-  } catch (err) {
-    console.error("Login server error:", err);
-    res
-      .status(500)
-      .json({ success: false, error: "Server error while logging in." });
+    if (!result) return res.status(401).json({ success: false, error: "Unable to sign in with those credentials." });
+    writeSessionCookie(res, result.token);
+    return res.status(200).json({ success: true, ...result.user });
+  } catch {
+    return unavailable(res);
   }
 }
-

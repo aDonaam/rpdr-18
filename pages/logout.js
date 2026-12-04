@@ -1,46 +1,33 @@
-// pages/logout.js
-import { useEffect } from "react";
+import Link from "next/link";
+import { useState } from "react";
+import { sessionRequest, useSession } from "../lib/session";
 
 export default function Logout() {
-  useEffect(() => {
-    if (typeof window === "undefined") return;
+  const { acceptUser } = useSession();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
 
-    // Capture current user before removing rr_user
-    let currentUsername = null;
-
+  async function signOut() {
+    setPending(true);
+    setError(false);
     try {
-      const saved = window.localStorage.getItem("rr_user");
-
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.username) currentUsername = parsed.username;
-      }
+      const response = await sessionRequest("/api/rr-logout");
+      if (!response.ok) throw new Error("Logout failed");
+      acceptUser(null);
+      window.location.replace("/");
     } catch {
-      // ignore bad JSON
+      setError(true);
+      setPending(false);
     }
-
-    // Remove logged-in user
-    window.localStorage.removeItem("rr_user");
-    window.dispatchEvent(new Event("rr-auth-changed"));
-
-    // Clear only this user's cached votes
-    if (currentUsername) {
-      window.localStorage.removeItem(`rr_votes_${currentUsername}`);
-    }
-
-    // Clear cached looks
-    window.localStorage.removeItem("rr_looks_cache");
-
-    // Hard redirect; replace prevents back-button return to logout state
-    window.location.replace("/");
-  }, []);
+  }
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#0c0c0c",
-      }}
-    />
+    <main style={{ padding: "56px 24px", textAlign: "center" }}>
+      <h1>Log out</h1>
+      <p>Log out on this browser?</p>
+      <button type="button" disabled={pending} onClick={signOut}>Log out</button>{" "}
+      <Link href="/">Cancel</Link>
+      {error && <p role="alert">Unable to log out. Please try again.</p>}
+    </main>
   );
 }
