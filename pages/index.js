@@ -10,6 +10,7 @@
 
 import { useSession } from "../lib/session";
 import Link from "next/link";
+import LogoutButton from "../components/LogoutButton";
 import { dragRaceHomeRoute } from "../lib/routeHelpers";
 
 export default function DonaamHome() {
@@ -31,9 +32,7 @@ export default function DonaamHome() {
                   Logged in as: <strong>{username}</strong>
                 </span>
 
-                <Link href="/logout" style={styles.button}>
-                  Log out
-                </Link>
+                <LogoutButton style={styles.button} />
               </div>
             ) : (
               <Link href="/login" style={styles.button}>

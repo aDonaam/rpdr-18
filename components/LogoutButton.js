@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { useState } from "react";
 import { sessionRequest, useSession } from "../lib/session";
 
-export default function Logout() {
+export default function LogoutButton({ style }) {
   const { acceptUser } = useSession();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -14,20 +13,20 @@ export default function Logout() {
       const response = await sessionRequest("/api/rr-logout");
       if (!response.ok) throw new Error("Logout failed");
       acceptUser(null);
-      window.location.replace("/");
     } catch {
       setError(true);
+    } finally {
       setPending(false);
     }
   }
 
   return (
-    <main style={{ padding: "56px 24px", textAlign: "center" }}>
-      <h1>Log out</h1>
-      <p>Log out on this browser?</p>
-      <button type="button" disabled={pending} onClick={signOut}>Log out</button>{" "}
-      <Link href="/">Cancel</Link>
-      {error && <p role="alert">Unable to log out. Please try again.</p>}
-    </main>
+    <>
+      <button type="button" disabled={pending} onClick={signOut}
+        style={{ background: "none", border: 0, padding: 0, font: "inherit", cursor: "pointer", ...style }}>
+        Log out
+      </button>
+      {error && <span role="alert">Unable to log out. Please try again.</span>}
+    </>
   );
 }

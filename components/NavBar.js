@@ -1,6 +1,7 @@
 // components/NavBar.js
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import LogoutButton from "./LogoutButton";
 import { useSession } from "../lib/session";
 import {
   dragRaceHomeRoute,
@@ -192,9 +193,7 @@ export default function NavBar({ seasonNav }) {
               >
                 {user.username}
               </Link>
-              <Link href="/logout" style={isMobile ? { ...styles.logoutLink, fontSize: "11px" } : styles.logoutLink}>
-                Log out
-              </Link>
+              <LogoutButton style={isMobile ? { ...styles.logoutLink, fontSize: "11px" } : styles.logoutLink} />
             </>
           ) : (
             <Link href="/login" style={isMobile ? { ...styles.loginLink, fontSize: "12px", padding: "4px 10px" } : styles.loginLink}>
