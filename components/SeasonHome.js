@@ -33,7 +33,7 @@ function SeasonOverview({ isMobile, approval, featuredLooks, seasonNumber, franc
           <OverallApproval {...approval} />
         </div>
         <div style={panelStyle}>
-          <LeaderboardHeaderBand title={`Top TOOTs of Season ${seasonNumber}`} />
+          <LeaderboardHeaderBand title={`Highest Rated Looks from Season ${seasonNumber}`} />
           <FeaturedLooks selection={featuredLooks} franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} />
         </div>
       </div>

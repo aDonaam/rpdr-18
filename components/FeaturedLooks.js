@@ -26,7 +26,7 @@ export default function FeaturedLooks({ selection, franchiseSlug, seasonNumber }
   return (
     <section className={styles.featured} aria-label="Featured runway looks">
       {selection.error ? <p>Featured runway looks could not be loaded.</p> :
-        <RunwayCarousel items={items} label="Top Toots" franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} emptyMessage="No runway looks have enough votes yet." />}
+        <RunwayCarousel items={items} label="Highest rated looks from" franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} emptyMessage="No runway looks have enough votes yet." />}
     </section>
   );
 }
