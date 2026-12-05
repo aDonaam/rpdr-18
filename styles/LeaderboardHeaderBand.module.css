@@ -1,3 +1,24 @@
+.withAction {
+  position: relative;
+}
+
+.withAction > h3 {
+  max-width: calc(100% - 112px);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.action {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 8px;
+  display: flex;
+  align-items: center;
+}
+
 .band {
   padding: 10px 16px 16px;
   border-bottom: 2px solid var(--theme-element-border);

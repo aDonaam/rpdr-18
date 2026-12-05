@@ -154,6 +154,20 @@
 }
 
 .approval { font-size: 18px; font-weight: 500; }
+.personalNote,
+.noteAuthor {
+  width: min(88%, 62ch);
+  max-width: min(88%, 62ch);
+  font-size: 19px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.noteAuthor {
+  font-style: italic;
+  color: var(--theme-element-text-secondary);
+}
+
 .rank {
   font-size: 18px;
   font-style: italic;

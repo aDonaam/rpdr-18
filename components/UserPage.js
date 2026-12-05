@@ -13,8 +13,16 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { seasonQueenRoute, seasonCategoryRoute } from "../lib/routeHelpers";
 import { getQueenImagePath } from "../lib/queenImagePath";
+import LeaderboardLayout from "./LeaderboardLayout";
+import PersonalFeaturedLooks from "./PersonalFeaturedLooks";
+import SeasonOverview from "./SeasonOverview";
+import { sectionTitle, sectionSubtitle, tableWrapper } from "../styles/seasonLeaderboardStyles";
+import { usernamePossessive } from "../lib/username";
 
-export default function UserPage({ username, displayUsername, rows, categories, franchiseSlug, seasonNumber }) {
+export default function UserPage({
+  username, displayUsername, rows, categories, franchiseSlug, seasonNumber,
+  profileUserId, seasonId, seasonApproval, featuredLooks,
+}) {
   const router = useRouter();
 
   // Mobile detection
@@ -67,6 +75,8 @@ export default function UserPage({ username, displayUsername, rows, categories, 
   const title = displayUsername
     ? `${displayUsername} - PERSONAL LEADERBOARDS`
     : "PERSONAL LEADERBOARDS";
+  const profileUsername = displayUsername || username;
+  const possessiveUsername = usernamePossessive(profileUsername);
 
   return (
     <div suppressHydrationWarning style={mergeStyles(styles.page, mobilePageStyle)}>
@@ -74,15 +84,26 @@ export default function UserPage({ username, displayUsername, rows, categories, 
         <h1 style={styles.title}>{title}</h1>
       </header>
       <p style={styles.subtitle}>
-        <b>{displayUsername || username}</b>&apos;s personal fashion bias report for this season.
+        <b>{possessiveUsername}</b> personal fashion bias report for this season.
       </p>
 
-      <div style={mergeStyles(styles.leaderboardsContainer, isMobile ? styles.leaderboardsContainerMobile : {})}>
+      <LeaderboardLayout>
+        <SeasonOverview seasonNumber={seasonNumber} isMobile={isMobile} approval={seasonApproval} personal username={profileUsername}>
+          <PersonalFeaturedLooks
+            key={`${profileUserId}:${seasonId}`}
+            selection={featuredLooks}
+            franchiseSlug={franchiseSlug}
+            seasonNumber={seasonNumber}
+            username={profileUsername}
+            profileUserId={profileUserId}
+            seasonId={seasonId}
+          />
+        </SeasonOverview>
         {/* Queens Leaderboard */}
-        <div style={mergeStyles(styles.leaderboardSection, isMobile ? styles.leaderboardSectionMobile : {})}>
+        <div>
           <h2 style={styles.sectionTitle}>Queens Leaderboard
           </h2>
-          <p style={styles.sectionSubtitle}>Queens ranked by {displayUsername}&apos;s overall approval percentage only</p>
+          <p style={styles.sectionSubtitle}>Queens ranked by {possessiveUsername} overall approval percentage only</p>
           {rows.length === 0 && (
             <p style={styles.empty}>
               This user hasn&apos;t voted on any looks yet.
@@ -179,9 +200,9 @@ export default function UserPage({ username, displayUsername, rows, categories, 
         </div>
 
         {/* Categories Leaderboard */}
-        <div style={mergeStyles(styles.leaderboardSection, isMobile ? styles.leaderboardSectionMobile : {})}>
+        <div>
           <h2 style={styles.sectionTitle}>Categories Leaderboard</h2>
-          <p style={styles.sectionSubtitle}>Categories ranked by {displayUsername}&apos;s overall approval percentage only</p>
+          <p style={styles.sectionSubtitle}>Categories ranked by {possessiveUsername} overall approval percentage only</p>
           {categories.length === 0 && (
             <p style={styles.empty}>
               No categories yet.
@@ -245,7 +266,7 @@ export default function UserPage({ username, displayUsername, rows, categories, 
             </div>
           )}
         </div>
-      </div>
+      </LeaderboardLayout>
     </div>
   );
 }
@@ -319,31 +340,7 @@ const styles = {
     opacity: 0.9,
     marginTop: "16px",
   },
-  leaderboardsContainer: {
-    display: "flex",
-    gap: "64px",
-    justifyContent: "center",
-    flexWrap: "wrap",
-  },
-  leaderboardsContainerMobile: {
-    display: "block",
-  },
-  leaderboardSection: {
-    flex: "0",
-    minWidth: "fit-content",
-  },
-  leaderboardSectionMobile: {
-    marginBottom: "16px",
-  },
-  tableWrapper: {
-    marginTop: "16px",
-    borderRadius: "16px",
-    overflow: "hidden",
-    border: "2px solid var(--theme-element-border)",
-    background: "var(--theme-element-fill)",
-    margin: "16px auto",
-    width: "fit-content",
-  },
+  tableWrapper,
   table: {
     borderCollapse: "collapse",
   },
@@ -592,24 +589,6 @@ const styles = {
   paddingRow: {
     height: "8px", // ← Adjust this value to customize padding row height
   },
-  sectionTitle: {
-    fontSize: "24px",
-    fontWeight: 500,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-    color: "var(--theme-ground-text-primary)",
-    marginBottom: "4px",
-    textAlign: "center",
-    lineHeight: "1.2",
-  },
-  sectionSubtitle: {
-    fontSize: "14px",
-    fontWeight: 300,
-    letterSpacing: "0.04em",
-    fontStyle: "italic",
-    textAlign: "center",
-    color: "var(--theme-ground-text-secondary)",
-    marginBottom: "12px",
-    margin: "0 auto 12px auto",
-  },
+  sectionTitle,
+  sectionSubtitle,
 };

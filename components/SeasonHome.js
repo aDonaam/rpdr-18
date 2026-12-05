@@ -12,33 +12,14 @@ import { getQueenImagePath } from "../lib/queenImagePath";
 import LeaderboardLayout from "./LeaderboardLayout";
 import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
 import FeaturedLooks from "./FeaturedLooks";
-import OverallApproval from "./OverallApproval";
+import SeasonOverview from "./SeasonOverview";
+import { sectionTitle, sectionSubtitle, tableWrapper } from "../styles/seasonLeaderboardStyles";
 
 function slugify(str) {
   return (str || "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-}
-
-function SeasonOverview({ isMobile, approval, featuredLooks, seasonNumber, franchiseSlug }) {
-  const panelStyle = { ...styles.tableWrapper, margin: 0, width: "100%" };
-  return (
-    <section>
-      <h2 style={styles.sectionTitle}>Season {seasonNumber} Overview</h2>
-      <p style={styles.sectionSubtitle}>Overall season reception and featured runway looks.</p>
-      <div style={{ display: "grid", gap: "16px", margin: "16px auto", textAlign: "center", width: isMobile ? "98%" : "100%" }}>
-        <div style={panelStyle}>
-          <LeaderboardHeaderBand title="Overall Public Approval" />
-          <OverallApproval {...approval} />
-        </div>
-        <div style={panelStyle}>
-          <LeaderboardHeaderBand title={`Highest Rated Looks from Season ${seasonNumber}`} />
-          <FeaturedLooks selection={featuredLooks} franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} />
-        </div>
-      </div>
-    </section>
-  );
 }
 
 export default function SeasonHome({ initialLooks, initialCategories, initialUsers, featuredLooks, seasonApproval, seasonTitle, franchiseSlug, seasonNumber }) {
@@ -112,7 +93,10 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
       </p>
 
       <LeaderboardLayout>
-        <SeasonOverview isMobile={isMobile} approval={seasonApproval} featuredLooks={featuredLooks} seasonNumber={seasonNumber} franchiseSlug={franchiseSlug} />
+        <SeasonOverview isMobile={isMobile} approval={seasonApproval} seasonNumber={seasonNumber}>
+          <LeaderboardHeaderBand title={`Highest Rated Looks from Season ${seasonNumber}`} />
+          <FeaturedLooks selection={featuredLooks} franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} />
+        </SeasonOverview>
         <div>
           <h2 style={styles.sectionTitle}>Queens Leaderboard
           </h2>
@@ -423,16 +407,7 @@ const styles = {
     opacity: 0.9,
     marginTop: "16px",
   },
-  tableWrapper: {
-    borderRadius: "16px",
-    overflowX: "auto",
-    border: "2px solid var(--theme-element-border)",
-    background: "var(--theme-element-fill)",
-    margin: "16px auto",
-    width: "fit-content",
-    maxWidth: "100%",
-    boxSizing: "border-box",
-  },
+  tableWrapper,
   table: {
     borderCollapse: "collapse",
   },
@@ -802,24 +777,6 @@ const styles = {
   paddingRow: {
     height: "8px",
   },
-  sectionTitle: {
-    fontSize: "24px",
-    fontWeight: 500,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-    color: "var(--theme-ground-text-primary)",
-    marginBottom: "4px",
-    textAlign: "center",
-    lineHeight: "1.2",
-  },
-  sectionSubtitle: {
-    fontSize: "14px",
-    fontWeight: 300,
-    letterSpacing: "0.04em",
-    fontStyle: "italic",
-    textAlign: "center",
-    color: "var(--theme-ground-text-secondary)",
-    marginBottom: "12px",
-    margin: "0 auto 12px auto",
-  },
+  sectionTitle,
+  sectionSubtitle,
 };

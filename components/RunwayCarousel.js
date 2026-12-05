@@ -131,6 +131,12 @@ function Carousel({ items, label, franchiseSlug, seasonNumber }) {
             <div className={styles.details}>
               {item.label && <div className={styles.rank}>{item.label}</div>}
               {item.details && <div className={styles.approval}>{item.details}</div>}
+              {item.personalNote?.trim() && (
+                <>
+                  <div className={styles.personalNote}>{item.personalNote}</div>
+                  <div className={styles.noteAuthor}>— {item.noteAuthor}</div>
+                </>
+              )}
             </div>
           </figure>
         ))}
