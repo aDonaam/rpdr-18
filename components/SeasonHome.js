@@ -12,6 +12,7 @@ import { getQueenImagePath } from "../lib/queenImagePath";
 import LeaderboardLayout from "./LeaderboardLayout";
 import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
 import FeaturedLooks from "./FeaturedLooks";
+import QueenThumbnail from "./QueenThumbnail";
 import SeasonOverview from "./SeasonOverview";
 import { sectionTitle, sectionSubtitle, tableWrapper } from "../styles/seasonLeaderboardStyles";
 import countStyles from "../styles/LeaderboardCountBadge.module.css";
@@ -135,14 +136,10 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                         {q.image_path ? (
                           (() => {
                             const image = (
-                              <img
+                              <QueenThumbnail
                                 src={getQueenImagePath(q.image_path, q.slug, "")}
                                 alt={`${q.appearanceDisplayName} thumbnail`}
                                 style={mergeStyles(styles.thumb, mobileTableStyles.thumb)}
-                                onError={(e) => {
-                                  e.currentTarget.removeAttribute("src");
-                                  e.currentTarget.style.backgroundColor = "var(--theme-stacked-element-fill)";
-                                }}
                               />
                             );
                             return franchiseSlug && seasonNumber != null && q.slug ? (
@@ -324,14 +321,11 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                           }
 
                           const image = (
-                            <img
+                            <QueenThumbnail
                               src={getQueenImagePath(imagePath, queenSlug, "")}
                               alt={`${favoriteQueenData?.appearanceDisplayName || user.favorite_queen} thumbnail`}
                               style={mergeStyles(styles.userBiasThumb, mobileTableStyles.userBiasThumb)}
-                              onError={(e) => {
-                                e.currentTarget.removeAttribute("src");
-                                e.currentTarget.style.backgroundColor = "var(--theme-stacked-element-fill)";
-                              }}
+                              bias
                             />
                           );
                           return franchiseSlug && seasonNumber != null && queenSlug ? (

@@ -174,13 +174,14 @@ export default function CategoryPage({
           )}
         </div>
         <div style={styles.cardGrid}>
-            {getSortedLooks().map((look) => (
+            {getSortedLooks().map((look, index) => (
               <LookCard
                 key={look.id}
                 look={look}
                 userVote={votes[look.id] || null}
                 onVote={handleVote}
                 headerMode="category"
+                priority={index === 0}
                 franchiseSlug={franchiseSlug}
                 seasonNumber={seasonNumber}
               />

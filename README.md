@@ -22,6 +22,42 @@ You can start editing the page by modifying `pages/index.js`. The page auto-upda
 
 The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
 
+## Preparing image previews
+
+Use Node.js 24 and run `npm ci` when setting up the repository. When adding or replacing images, save the originals in the usual season directories under `public/drag-race/<franchise>/<season>/`. The utility discovers images under `looks/` and `queens/`, plus season-root `logo.*` assets. It accepts JPEG, PNG, WebP and AVIF. Existing catalog references and full-size links use the original URLs.
+
+Run these commands from the repository root in PowerShell.
+
+```powershell
+npm run images:prepare
+npm run images:prepare -- --check
+git add -A -- public/drag-race public/image-previews lib/imagePreviews.generated.json
+```
+
+Review the staged content, then commit it through the usual Git workflow. Include the generated manifest and previews with the originals so each deployment can serve the matching versions. Preparation reads each original and compares a fingerprint of its bytes and encoding settings. It encodes new or changed images and repairs missing variants. It reports generated, updated, skipped and failed assets. If a run is interrupted and leaves `lib/.image-preparation.lock`, remove that marker after the preparation process exits, then rerun the command.
+
+Preparation reports obsolete derivatives from replaced or removed originals. After reviewing the count, run `npm run images:prepare -- --prune` to remove generated files absent from the new manifest. Preview files live under `public/image-previews/<first-two-hash-characters>/<hash>-<width>.webp`. Preparation handles this layout automatically. Pruning is confined to generated names in the matching shard or former flat directory and runs after successful preparation. The optional `--check` is read-only. It reports missing or outdated outputs and returns a failure for those conditions. `npm run build` runs this check automatically and leaves encoding to the content administration step.
+
+| Asset | Widths in pixels | Encoding |
+| --- | --- | --- |
+| Runway photos | 128, 320, 640, 960 | WebP quality 86. The smallest variant serves editor previews, and the larger variants cover cards and carousels at higher pixel densities. |
+| Queen portraits and thumbnails | 64, 128, 192, 256, 384 | WebP quality 88 with full-quality alpha. The sizes cover 32–60 CSS px thumbnails and 96–120 CSS px portraits. |
+| Season logos | 120, 240, 360 | Lossless WebP for lettering and transparency at the navbar's 90–120 CSS px widths. |
+
+Preparation applies EXIF orientation, converts to sRGB, and resamples with Lanczos3. It preserves the whole image and caps widths at the original resolution. A native-size candidate uses the original when that file is already smaller. Animated sources use their original URLs.
+
+The shared preview component supplies responsive sources, preserves the existing image boxes and retries the original URL on a derivative error. Galleries and editor catalogs defer offscreen images. A gallery gives high fetch priority to its first look, and a featured carousel readies its next slide at low priority after the active image is decoded. The normal CSS controls image cropping and position.
+
+Versioned previews are static public files with a one-year immutable cache header. The originals use Next.js's default public-file caching. Vercel serves both as static assets through the existing Git deployment. The full image library exceeds Vercel Hobby's 100 MB CLI source-upload limit, so continue using the connected repository workflow. [Vercel deployment limits](https://vercel.com/docs/limits#static-file-uploads)
+
+### Long-term image storage
+
+The planned catalog covers at least 30 seasons, including 19 US main seasons and 11 US All Stars seasons. At the #8B release, 935 originals take 389.7 MB and 3,747 previews take 228.5 MB. The manifest is 110 KB raw. The tracked snapshot grows from about 390 MB to 619 MB, and the pre-release objects reachable from `master` occupy about 407 MB on disk. Completed Seasons 15–18 and the heavier Season 19 promo assets put projected image output at **3.5–5.1 GB** for 30 seasons. Future source sizes and season coverage will affect that estimate.
+
+Review actual Vercel usage when images approach **2.5 GB per deployment** or the Hobby team reaches **7–8 GB of Deployment Storage**. Hobby includes 10 GB across the team. Retained deployments contribute to usage, and the public documentation leaves the treatment of identical assets across deployments unspecified. Use the team's Usage dashboard to measure the effect of actual deployments. At the review thresholds, consider separating media storage from application deployments while preserving image URLs and delivery behavior. [Vercel Deployment Storage](https://vercel.com/docs/deployment-storage)
+
+Pruning removes obsolete previews from the current tree and future build output. Older commits retain any previews and originals they reference, so pruning by itself leaves historical Git storage in place.
+
 ## Client-side route synchronization
 
 Whenever navigation completes, every route-dependent element must reflect the destination URL on the first render with its data. This applies to links, programmatic navigation, browser back and forward, and rapid navigation between URLs that reuse the same Next.js page component. A refresh must never be required.

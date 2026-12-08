@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+/lib/.image-preparation.lock
 
 # production
 /build

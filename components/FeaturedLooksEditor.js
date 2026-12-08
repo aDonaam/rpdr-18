@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { getFeaturedLookCatalog } from "../lib/featuredLooks";
 import { sessionRequest } from "../lib/session";
 import { useSlotDrag } from "../lib/useSlotDrag";
+import PreviewImage from "./PreviewImage";
 import styles from "../styles/FeaturedLooksEditor.module.css";
 
 const SLOT_COUNT = 5;
@@ -21,13 +22,12 @@ function toPayload(items) {
   return items.map(({ id, personalNote }) => ({ look_id: id, note: personalNote || null }));
 }
 
-function LookLabel({ look }) {
+function LookLabel({ look, layout = "catalog" }) {
   return (
     <>
       <span className={styles.image}>
         {look.imageSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={look.imageSrc} alt="" loading="lazy" decoding="async" draggable={false} />
+          <PreviewImage src={look.imageSrc} layout={layout} alt="" draggable={false} width={764} height={1079} />
         ) : <span>No image yet</span>}
       </span>
       <span className={styles.lookLabel}>
@@ -212,7 +212,7 @@ export default function FeaturedLooksEditor({ profileUserId, seasonId, onClose, 
                           }}
                         >
                           <span className={styles.rank} aria-hidden="true">{index + 1}</span>
-                          <LookLabel look={look} />
+                          <LookLabel look={look} layout="slot" />
                         </button>
                         <div className={styles.slotActions}>
                           <button type="button" className={styles.button} data-remove-slot aria-label={`Remove look from slot ${index + 1}`}

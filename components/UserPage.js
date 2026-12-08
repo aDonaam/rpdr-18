@@ -16,6 +16,7 @@ import { getQueenImagePath } from "../lib/queenImagePath";
 import LeaderboardLayout from "./LeaderboardLayout";
 import CommunityAlignment from "./CommunityAlignment";
 import PersonalFeaturedLooks from "./PersonalFeaturedLooks";
+import QueenThumbnail from "./QueenThumbnail";
 import SeasonOverview from "./SeasonOverview";
 import { sectionTitle, sectionSubtitle, tableWrapper } from "../styles/seasonLeaderboardStyles";
 import countStyles from "../styles/LeaderboardCountBadge.module.css";
@@ -139,14 +140,10 @@ export default function UserPage({
                         {q.image_path ? (
                           (() => {
                             const image = (
-                              <img
+                              <QueenThumbnail
                                 src={getQueenImagePath(q.image_path, q.slug, "")}
                                 alt={`${q.appearanceDisplayName} thumbnail`}
                                 style={mergeStyles(styles.thumb, mobileTableStyles.thumb)}
-                                onError={(e) => {
-                                  e.currentTarget.removeAttribute("src");
-                                  e.currentTarget.style.backgroundColor = "var(--theme-stacked-element-fill)";
-                                }}
                               />
                             );
                             return franchiseSlug && seasonNumber != null && q.slug ? (

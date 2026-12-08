@@ -25,6 +25,13 @@ if (process.env.VERCEL_ENV === "preview") {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async headers() {
+    return [{
+      // Apply immutable caching to versioned derivatives only.
+      source: "/image-previews/:shard([a-f0-9]{2})/:file([a-f0-9]{24}-[1-9][0-9]*\\.webp)",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }];
+  },
   experimental: {
     scrollRestoration: false,
   },

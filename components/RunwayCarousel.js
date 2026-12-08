@@ -118,7 +118,14 @@ function Carousel({ items, label, franchiseSlug, seasonNumber }) {
             <div className={styles.imageRow}>
               <div className={styles.preview}>
                 {(index === active || index === target || (ready.has(active) && index === next) || ready.has(index)) && (
-                  <LookImagePreview src={item.imageSrc} alt={item.imageAlt} onReady={() => dispatch({ type: "ready", index })} />
+                  <LookImagePreview
+                    src={item.imageSrc}
+                    alt={item.imageAlt}
+                    layout="carousel"
+                    loading="eager"
+                    fetchPriority={index !== active && index !== target ? "low" : undefined}
+                    onReady={() => dispatch({ type: "ready", index })}
+                  />
                 )}
               </div>
               {index === active && count > 1 && (

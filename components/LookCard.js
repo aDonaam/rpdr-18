@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { seasonQueenRoute, seasonCategoryRoute } from "../lib/routeHelpers";
+import PreviewImage from "./PreviewImage";
 
 const QUEEN_NAME_FONT_SIZE = 19;
 const QUEEN_NAME_MIN_FONT_SIZE = 13;
@@ -67,24 +68,15 @@ function ShrinkToFitName({ children, onClick }) {
   );
 }
 
-export function LookImagePreview({ src, alt, contain = false, onReady }) {
+export function LookImagePreview({ src, alt, layout = "card", loading, fetchPriority, onReady }) {
   const [status, setStatus] = useState(src ? "loading" : "missing");
-  const imageRef = useRef(null);
-
-  const markFailed = useCallback((image) => {
-    if (!image) return;
-
-    image.style.visibility = "hidden";
-    setStatus("failed");
-  }, []);
-
-  useLayoutEffect(() => {
-    const image = imageRef.current;
-    if (image?.complete) {
-      if (image.naturalWidth === 0) markFailed(image);
-      else setStatus("loaded");
-    }
-  }, [markFailed]);
+  const needsDecode = Boolean(onReady);
+  const markLoaded = useCallback((image) => {
+    if (!needsDecode) return;
+    image.decode().catch(() => {}).then(() => {
+      if (image.isConnected) setStatus("loaded");
+    });
+  }, [needsDecode]);
 
   useEffect(() => {
     if (status !== "loading") onReady?.();
@@ -99,33 +91,20 @@ export function LookImagePreview({ src, alt, contain = false, onReady }) {
   }
 
   return (
-    <>
-      <a
-        href={src}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={alt}
-        style={styles.imageLink}
-      >
-        <img
-          ref={imageRef}
-          src={src}
-          alt={contain ? alt : ""}
-          width="764"
-          height="1079"
-          decoding="async"
-          style={{
-            ...styles.image,
-            ...(contain && { objectFit: "contain" }),
-            visibility: status === "failed" ? "hidden" : "visible",
-          }}
-          onLoad={() => setStatus("loaded")}
-          onError={(event) => {
-            markFailed(event.currentTarget);
-          }}
-        />
-      </a>
-    </>
+    <a href={src} target="_blank" rel="noreferrer" aria-label={alt} style={styles.imageLink}>
+      <PreviewImage
+        src={src}
+        alt=""
+        layout={layout}
+        width={764}
+        height={1079}
+        loading={loading}
+        fetchPriority={fetchPriority}
+        style={styles.image}
+        onLoad={needsDecode ? markLoaded : undefined}
+        onError={() => setStatus("failed")}
+      />
+    </a>
   );
 }
 
@@ -259,7 +238,7 @@ function CategoryPill({ categoryName, categoryHref, categoryIsLink }) {
   );
 }
 
-export default function LookCard({ look, userVote = null, onVote, headerMode = "home", franchiseSlug, seasonNumber }) {
+export default function LookCard({ look, userVote = null, onVote, headerMode = "home", franchiseSlug, seasonNumber, priority = false }) {
   const imageSrc = typeof look?.image_path === "string" ? look.image_path.trim() : "";
   const lookNote = typeof look?.look_note === "string" ? look.look_note.trim() : "";
   const approval = look?.overallApproval != null ? Math.round(look.overallApproval) : null;
@@ -332,6 +311,8 @@ export default function LookCard({ look, userVote = null, onVote, headerMode = "
         <LookImagePreview
           key={imageSrc || "missing"}
           src={imageSrc}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           alt={`${look.display_name || look.appearanceDisplayName} – ${look.categoryDisplayName}`}
         />
       </div>

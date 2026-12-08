@@ -167,10 +167,11 @@ function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "",
           )}
         </div>
         <div style={styles.cardGrid}>
-          {getSortedLooks().map((look) => (
+          {getSortedLooks().map((look, index) => (
             <LookCard
               key={look.id}
               look={look}
+              priority={index === 0}
               userVote={votes[look.id] || null}
               onVote={handleVote}
               franchiseSlug={franchiseSlug}

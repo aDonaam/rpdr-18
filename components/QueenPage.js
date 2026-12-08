@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useVotes } from "../lib/useVotes";
 import LookCard from "./LookCard";
+import PreviewImage from "./PreviewImage";
 import { useLookApprovals } from "../lib/useLookApprovals";
 import { getLookApprovalStats, getLookGroupRanks } from "../lib/lookApprovalStats";
 import { getQueenImagePath } from "../lib/queenImagePath";
@@ -116,9 +117,13 @@ export default function QueenPage({ initialLooks, queenName, queenSlug, queenIma
         {queenSlug && (
           <div style={mergeStyles(styles.queenHeaderContainer, isMobile ? styles.queenHeaderContainerMobile : {})}>
             <div style={mergeStyles(styles.queenPortraitCol, isMobile ? styles.queenPortraitColMobile : {})}>
-              <img
+              <PreviewImage
                 src={getQueenImagePath(queenImagePath, queenSlug, "")}
                 alt={`${queenName} portrait`}
+                layout="portrait"
+                loading="eager"
+                width={120}
+                height={120}
                 style={{
                   ...styles.portrait,
                   ...(isMobile ? mobilePortraitStyle : {}),
@@ -176,13 +181,14 @@ export default function QueenPage({ initialLooks, queenName, queenSlug, queenIma
           )}
         </div>
         <div style={styles.cardGrid}>
-          {getSortedLooks().map((look) => (
+          {getSortedLooks().map((look, index) => (
             <LookCard
               key={look.id}
               look={look}
               userVote={votes[look.id] || null}
               onVote={handleVote}
               headerMode="queen"
+              priority={index === 0}
               franchiseSlug={franchiseSlug}
               seasonNumber={seasonNumber}
             />

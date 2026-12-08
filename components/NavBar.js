@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import LogoutButton from "./LogoutButton";
+import PreviewImage from "./PreviewImage";
 import { useSession } from "../lib/session";
 import {
   dragRaceHomeRoute,
@@ -93,9 +94,11 @@ export default function NavBar({ seasonNav }) {
         {/* Logo + Brand (click navigates to the Drag Race project home) */}
         <Link href={dragRaceHomeRoute()} style={isMobile ? { ...styles.brandMobile, textDecoration: "none", cursor: "pointer" } : { ...styles.brand, textDecoration: "none", cursor: "pointer" }}>
           {logo && (
-            <img
+            <PreviewImage
               src={logo.src}
               alt={logo.alt}
+              layout="logo"
+              loading="eager"
               style={isMobile ? styles.logoMobile : styles.logo}
             />
           )}
