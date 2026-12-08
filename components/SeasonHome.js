@@ -14,6 +14,7 @@ import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
 import FeaturedLooks from "./FeaturedLooks";
 import SeasonOverview from "./SeasonOverview";
 import { sectionTitle, sectionSubtitle, tableWrapper } from "../styles/seasonLeaderboardStyles";
+import countStyles from "../styles/LeaderboardCountBadge.module.css";
 
 function slugify(str) {
   return (str || "")
@@ -53,7 +54,6 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
     userRow: { height: "40px" },
     avatarPlaceholder: { width: 32, height: 32, borderRadius: 8, fontSize: "8px" },
     approvalBadge: { fontSize: "13px", width: "44px", paddingTop: "2px", paddingRight: "0px", paddingBottom: "2px", paddingLeft: "0px", borderRadius: "8px", verticalAlign: "middle" },
-    votesBadge: { fontSize: "10px", width: "37px", height: "28px", boxSizing: "border-box", padding: "0px", lineHeight: "1.1", borderRadius: "8px", verticalAlign: "middle" },
     rankColHeader: { width: "28px", paddingTop: "8px", paddingRight: "4px", paddingBottom: "10px", paddingLeft: "4px", fontSize: "13px", verticalAlign: "middle", textAlign: "center", fontWeight: 700 },
     imageColHeader: { width: "40px", paddingTop: "6px", paddingRight: "2px", paddingBottom: "8px", paddingLeft: "2px", verticalAlign: "middle", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" },
     nameColHeader: { paddingTop: "8px", paddingRight: "4px", paddingBottom: "10px", paddingLeft: "4px", width: "auto", verticalAlign: "middle", textAlign: "center", fontSize: "13px" },
@@ -177,8 +177,8 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                         )}
                       </td>
                       <td style={mergeStyles(styles.votesCol, mobileTableStyles.votesCol)}>
-                        <span style={mergeStyles(styles.votesBadge, mobileTableStyles.votesBadge)}>
-                          <><span style={{ flexShrink: 0 }}>{q.totalVotes}</span><span style={{ flexShrink: 0 }}>votes</span></>
+                        <span className={countStyles.badge}>
+                          <span>{q.totalVotes}</span><span>votes</span>
                         </span>
                       </td>
                     </tr>
@@ -245,8 +245,8 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                         )}
                       </td>
                       <td style={mergeStyles(styles.votesCol, mobileTableStyles.votesCol)}>
-                        <span style={mergeStyles(styles.votesBadge, mobileTableStyles.votesBadge)}>
-                          <><span style={{ flexShrink: 0 }}>{c.totalVotes}</span><span style={{ flexShrink: 0 }}>votes</span></>
+                        <span className={countStyles.badge}>
+                          <span>{c.totalVotes}</span><span>votes</span>
                         </span>
                       </td>
                     </tr>
@@ -686,24 +686,6 @@ const styles = {
     fontWeight: 500,
     width: "76px",
     textAlign: "center",
-    verticalAlign: "middle",
-  },
-  votesBadge: {
-    display: "inline-flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "52px",
-    height: "42px",
-    boxSizing: "border-box",
-    padding: "0px",
-    borderRadius: "10px",
-    background: "var(--theme-page-background)",
-    border: "2px solid var(--theme-element-border)",
-    color: "var(--theme-ground-text-secondary)",
-    fontSize: "12px",
-    fontWeight: 400,
-    lineHeight: "1.1",
     verticalAlign: "middle",
   },
   userVotesBadge: {

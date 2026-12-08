@@ -1,0 +1,188 @@
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: var(--theme-element-text-primary);
+}
+
+.rankColumn { width: 88px; }
+.percentageColumn { width: 114px; }
+.barColumn { width: 16%; }
+.looksColumn { width: 118px; }
+
+.header {
+  border-bottom: 2px solid var(--theme-element-border);
+  color: var(--theme-element-text-secondary);
+}
+
+.header th {
+  padding: 10px 4px 16px;
+  font-size: 20px;
+  font-weight: 500;
+  font-style: italic;
+}
+
+.sampleHeader { white-space: nowrap; }
+
+/* The public Users table's bordered bias thumbnail and cell padding set the row height. */
+.row { height: 63px; }
+
+.row > * { padding: 8px 4px; vertical-align: middle; }
+
+.rank {
+  --rank-font-size: 20px;
+  display: inline-block;
+  width: 20px;
+  padding: 4px 8px;
+  border: 2px solid var(--theme-element-border);
+  border-radius: 12px;
+  background: var(--theme-page-background);
+  color: var(--theme-ground-text-secondary);
+  font-size: var(--rank-font-size);
+  font-weight: 500;
+  line-height: normal;
+  vertical-align: middle;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.longRank {
+  font-size: calc(var(--rank-font-size) * 2 / var(--rank-digits));
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+.percentage {
+  display: inline-block;
+  width: 76px;
+  padding-block: 4px;
+  border: 2px solid var(--theme-element-border);
+  border-radius: 12px;
+  background: var(--theme-stacked-element-fill);
+  color: var(--theme-stacked-element-text);
+  font-size: 20px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+.username {
+  display: inline-block;
+  max-width: 100%;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.track {
+  display: block;
+  height: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid var(--theme-element-border);
+  border-radius: 999px;
+  background: var(--theme-stacked-element-fill);
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--theme-stacked-element-text);
+}
+
+.groupLabel {
+  padding: 18px 4px;
+  color: var(--theme-element-text-secondary);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.toggleCell { padding: 18px 4px; text-align: center; }
+
+/* Offset for the adjacent label's padding and space within its line box. */
+.toggleCell[data-position="top"] .divider { transform: translateY(11.5px); }
+.toggleCell[data-position="bottom"] .divider { transform: translateY(-11px); }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 28px);
+  padding-inline: clamp(18px, 6vw, 52px);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  height: 2px;
+  flex: 1;
+  background: var(--theme-element-border);
+}
+
+.toggle {
+  flex: 0 0 132px;
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border: 2px solid var(--theme-element-border);
+  border-radius: 10px;
+  background: var(--theme-page-background);
+  color: var(--theme-ground-text-secondary);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--theme-stacked-element-fill);
+  color: var(--theme-stacked-element-text);
+}
+
+.toggle:focus-visible,
+.username:focus-visible {
+  outline: 2px solid var(--theme-element-text-secondary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .rankColumn { width: 52px; }
+  .percentageColumn { width: 67px; }
+  .barColumn { width: 13%; }
+  .looksColumn { width: 70px; }
+
+  .header th {
+    padding: 8px 2px 10px;
+    font-size: 13px;
+  }
+
+  .row { height: 48px; }
+  .row > * { padding: 6px 2px; }
+
+  .rank {
+    --rank-font-size: 13px;
+    width: 14px;
+    padding: 4px;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+
+  .percentage {
+    width: 44px;
+    padding-block: 2px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .username { font-size: 13px; }
+
+  .groupLabel { padding: 15px 2px; font-size: 14px; }
+  .toggleCell { padding: 16px 2px; }
+  .toggleCell[data-position="top"] .divider { transform: translateY(10px); }
+  .toggleCell[data-position="bottom"] .divider { transform: translateY(-9px); }
+  .divider { gap: 12px; padding-inline: 12px; }
+}
