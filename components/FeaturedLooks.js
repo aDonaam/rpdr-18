@@ -1,8 +1,13 @@
 import RunwayCarousel from "./RunwayCarousel";
+import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
+import { usernamePossessive } from "../lib/username";
 import styles from "../styles/FeaturedLooks.module.css";
 
-export default function FeaturedLooks({ selection, franchiseSlug, seasonNumber, username }) {
+export default function FeaturedLooks({ selection, franchiseSlug, seasonNumber, username, action }) {
   const personal = Boolean(username);
+  const title = personal
+    ? `${usernamePossessive(username)} Favorite Looks from Season ${seasonNumber}`
+    : `Highest Rated Looks from Season ${seasonNumber}`;
   const rankCounts = new Map();
   if (!personal) {
     for (const { rank } of selection.items ?? []) {
@@ -29,15 +34,18 @@ export default function FeaturedLooks({ selection, franchiseSlug, seasonNumber, 
     };
   });
   return (
-    <section className={styles.featured} aria-label="Featured runway looks">
-      {selection.error ? <p>Featured runway looks could not be loaded.</p> :
-        <RunwayCarousel
-          items={items}
-          label={personal ? `Featured Looks of Season ${seasonNumber}` : "Highest rated looks from"}
-          franchiseSlug={franchiseSlug}
-          seasonNumber={seasonNumber}
-          emptyMessage={personal ? "No featured looks selected yet." : "No runway looks have enough votes yet."}
-        />}
-    </section>
+    <>
+      <LeaderboardHeaderBand title={title} action={action} />
+      <section className={styles.featured} aria-label="Featured runway looks">
+        {selection.error ? <p>Featured runway looks could not be loaded.</p> :
+          <RunwayCarousel
+            items={items}
+            label={personal ? `Featured Looks of Season ${seasonNumber}` : "Highest rated looks from"}
+            franchiseSlug={franchiseSlug}
+            seasonNumber={seasonNumber}
+            emptyMessage={personal ? "No featured looks selected yet." : "No runway looks have enough votes yet."}
+          />}
+      </section>
+    </>
   );
 }

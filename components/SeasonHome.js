@@ -10,7 +10,6 @@ import { useRouter } from "next/router";
 import { seasonQueenRoute, seasonCategoryRoute, seasonUserRoute } from "../lib/routeHelpers";
 import { getQueenImagePath } from "../lib/queenImagePath";
 import LeaderboardLayout from "./LeaderboardLayout";
-import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
 import FeaturedLooks from "./FeaturedLooks";
 import QueenThumbnail from "./QueenThumbnail";
 import SeasonOverview from "./SeasonOverview";
@@ -95,7 +94,6 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
 
       <LeaderboardLayout>
         <SeasonOverview isMobile={isMobile} approval={seasonApproval} seasonNumber={seasonNumber}>
-          <LeaderboardHeaderBand title={`Highest Rated Looks from Season ${seasonNumber}`} />
           <FeaturedLooks selection={featuredLooks} franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} />
         </SeasonOverview>
         <div>

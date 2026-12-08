@@ -18,33 +18,13 @@
 
 import CategoryPage from "../../../../../components/CategoryPage";
 import { getCategoryPageData } from "../../../../../lib/categoryPageData";
-import { getSeasonNavContext } from "../../../../../lib/seasonNavData";
+import { getSeasonPageProps } from "../../../../../lib/seasonPageProps";
 
 export default function CanonicalCategoryPage(props) {
   return <CategoryPage {...props} />;
 }
 
 export async function getServerSideProps({ params }) {
-  const { franchise, season, category } = params;
-  const categorySlug = String(category || "").toLowerCase();
-
-  // Validate season parameter: must be exactly a positive integer
-  if (!/^[1-9]\d*$/.test(season)) {
-    return { notFound: true };
-  }
-
-  const seasonNumber = parseInt(season, 10);
-
-  // Load season-scoped data using shared data loader (no hardcoded UUIDs)
-  const [pageData, seasonNav] = await Promise.all([
-    getCategoryPageData(franchise, seasonNumber, categorySlug),
-    getSeasonNavContext(franchise, seasonNumber),
-  ]);
-
-  if (!pageData) {
-    // Category does not exist in this season (or franchise/season don't exist)
-    return { notFound: true };
-  }
-
-  return { props: { ...pageData, seasonNav } };
+  const categorySlug = String(params.category || "").toLowerCase();
+  return getSeasonPageProps(params, (context) => getCategoryPageData(context, categorySlug));
 }

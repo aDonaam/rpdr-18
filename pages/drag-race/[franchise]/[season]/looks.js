@@ -24,7 +24,7 @@ import LookCard from "../../../../components/LookCard";
 import { useLookApprovals } from "../../../../lib/useLookApprovals";
 import { getLookApprovalStats } from "../../../../lib/lookApprovalStats";
 import { getLooksPageData } from "../../../../lib/looksPageData";
-import { getSeasonNavContext } from "../../../../lib/seasonNavData";
+import { getSeasonPageProps } from "../../../../lib/seasonPageProps";
 
 /**
  * Reusable LooksPage component (shared with pages/looks.js).
@@ -341,38 +341,5 @@ export default LooksPage;
  * Reads franchise and season from URL params.
  */
 export async function getServerSideProps({ params }) {
-  const { franchise, season } = params;
-
-  // Validate season parameter: must be exactly a positive integer (no leading zeros, no decimals, no extra chars)
-  if (!/^[1-9]\d*$/.test(season)) {
-    // Invalid season format
-    return {
-      notFound: true,
-    };
-  }
-
-  const seasonNumber = parseInt(season, 10);
-
-  // Load data using shared utility
-  const [pageData, seasonNav] = await Promise.all([
-    getLooksPageData(franchise, seasonNumber),
-    getSeasonNavContext(franchise, seasonNumber),
-  ]);
-
-  if (!pageData) {
-    // Franchise/season combination not found or error loading data
-    return {
-      notFound: true,
-    };
-  }
-
-  // Return props with franchise/season info for title
-  return {
-    props: {
-      ...pageData,
-      franchiseSlug: franchise,
-      seasonNumber: seasonNumber,
-      seasonNav,
-    },
-  };
+  return getSeasonPageProps(params, getLooksPageData);
 }

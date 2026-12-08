@@ -18,33 +18,13 @@
 
 import QueenPage from "../../../../../components/QueenPage";
 import { getQueenPageData } from "../../../../../lib/queenPageData";
-import { getSeasonNavContext } from "../../../../../lib/seasonNavData";
+import { getSeasonPageProps } from "../../../../../lib/seasonPageProps";
 
 export default function CanonicalQueenPage(props) {
   return <QueenPage {...props} />;
 }
 
 export async function getServerSideProps({ params }) {
-  const { franchise, season, queen } = params;
-  const queenSlug = String(queen || "").toLowerCase();
-
-  // Validate season parameter: must be exactly a positive integer
-  if (!/^[1-9]\d*$/.test(season)) {
-    return { notFound: true };
-  }
-
-  const seasonNumber = parseInt(season, 10);
-
-  // Load season-scoped data using shared data loader (no hardcoded UUIDs)
-  const [pageData, seasonNav] = await Promise.all([
-    getQueenPageData(franchise, seasonNumber, queenSlug),
-    getSeasonNavContext(franchise, seasonNumber),
-  ]);
-
-  if (!pageData) {
-    // Queen does not appear in this season (or queen/franchise/season don't exist)
-    return { notFound: true };
-  }
-
-  return { props: { ...pageData, seasonNav } };
+  const queenSlug = String(params.queen || "").toLowerCase();
+  return getSeasonPageProps(params, (context) => getQueenPageData(context, queenSlug));
 }

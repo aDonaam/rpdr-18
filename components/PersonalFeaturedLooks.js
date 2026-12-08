@@ -2,9 +2,7 @@ import { useState } from "react";
 import { useSession } from "../lib/session";
 import FeaturedLooks from "./FeaturedLooks";
 import FeaturedLooksEditor from "./FeaturedLooksEditor";
-import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
 import styles from "../styles/FeaturedLooksEditor.module.css";
-import { usernamePossessive } from "../lib/username";
 
 export default function PersonalFeaturedLooks({ selection, franchiseSlug, seasonNumber, username, profileUserId, seasonId }) {
   const { user } = useSession();
@@ -12,21 +10,16 @@ export default function PersonalFeaturedLooks({ selection, franchiseSlug, season
   const [saved, setSaved] = useState(null);
 
   return (
-    <>
-      <LeaderboardHeaderBand
-        title={`${usernamePossessive(username)} Favorite Looks from Season ${seasonNumber}`}
-        action={canEdit && (
-          <EditFeaturedLooks profileUserId={profileUserId} seasonId={seasonId}
-            onSave={(items) => setSaved({ initial: selection, selection: { items } })} />
-        )}
-      />
-      <FeaturedLooks
-        selection={saved && saved.initial === selection ? saved.selection : selection}
-        franchiseSlug={franchiseSlug}
-        seasonNumber={seasonNumber}
-        username={username}
-      />
-    </>
+    <FeaturedLooks
+      selection={saved && saved.initial === selection ? saved.selection : selection}
+      franchiseSlug={franchiseSlug}
+      seasonNumber={seasonNumber}
+      username={username}
+      action={canEdit && (
+        <EditFeaturedLooks profileUserId={profileUserId} seasonId={seasonId}
+          onSave={(items) => setSaved({ initial: selection, selection: { items } })} />
+      )}
+    />
   );
 }
 

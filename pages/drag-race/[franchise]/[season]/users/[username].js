@@ -19,32 +19,12 @@
 
 import UserPage from "../../../../../components/UserPage";
 import { getUserPageData } from "../../../../../lib/userPageData";
-import { getSeasonNavContext } from "../../../../../lib/seasonNavData";
+import { getSeasonPageProps } from "../../../../../lib/seasonPageProps";
 
 export default function CanonicalUserPage(props) {
   return <UserPage {...props} />;
 }
 
 export async function getServerSideProps({ params }) {
-  const { franchise, season, username } = params;
-
-  // Validate season parameter: must be exactly a positive integer
-  if (!/^[1-9]\d*$/.test(season)) {
-    return { notFound: true };
-  }
-
-  const seasonNumber = parseInt(season, 10);
-
-  // Load season-scoped data using shared data loader (no hardcoded UUIDs)
-  const [pageData, seasonNav] = await Promise.all([
-    getUserPageData(franchise, seasonNumber, username),
-    getSeasonNavContext(franchise, seasonNumber),
-  ]);
-
-  if (!pageData) {
-    // Nonexistent username, or nonexistent franchise/season
-    return { notFound: true };
-  }
-
-  return { props: { ...pageData, seasonNav } };
+  return getSeasonPageProps(params, (context) => getUserPageData(context, params.username));
 }

@@ -20,7 +20,7 @@
  */
 
 import { getSeasonHomeData } from "../../../../lib/seasonHomeData";
-import { getSeasonNavContext } from "../../../../lib/seasonNavData";
+import { getSeasonPageProps } from "../../../../lib/seasonPageProps";
 import SeasonHome from "../../../../components/SeasonHome";
 
 export default function CanonicalSeasonHome({ initialLooks, initialCategories, initialUsers, featuredLooks, seasonApproval, seasonNumber, franchiseSlug }) {
@@ -43,37 +43,5 @@ export default function CanonicalSeasonHome({ initialLooks, initialCategories, i
  * Reads franchise and season from URL params.
  */
 export async function getServerSideProps({ params }) {
-  const { franchise, season } = params;
-
-  // Validate season parameter: must be exactly a positive integer
-  if (!/^[1-9]\d*$/.test(season)) {
-    // Invalid season format
-    return {
-      notFound: true,
-    };
-  }
-
-  const seasonNumber = parseInt(season, 10);
-
-  // Load season-scoped leaderboard data
-  const [pageData, seasonNav] = await Promise.all([
-    getSeasonHomeData(franchise, seasonNumber),
-    getSeasonNavContext(franchise, seasonNumber),
-  ]);
-
-  if (!pageData) {
-    // Franchise/season combination not found or error loading data
-    return {
-      notFound: true,
-    };
-  }
-
-  // Return props with season info for dynamic title
-  return {
-    props: {
-      ...pageData,
-      seasonNumber: seasonNumber,
-      seasonNav,
-    },
-  };
+  return getSeasonPageProps(params, getSeasonHomeData);
 }
