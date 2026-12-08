@@ -22,6 +22,14 @@ You can start editing the page by modifying `pages/index.js`. The page auto-upda
 
 The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
 
+## Client-side route synchronization
+
+Whenever navigation completes, every route-dependent element must reflect the destination URL on the first render with its data. This applies to links, programmatic navigation, browser back and forward, and rapid navigation between URLs that reuse the same Next.js page component. A refresh must never be required.
+
+Render route identity, content, theme, and derived statistics from the current page props and session. Keep editable or locally updated data scoped to its owning entity and server snapshot, and cancel or ignore async results from superseded snapshots. Preserve session state and route-independent preferences across navigation. Use narrow identity keys only for local state whose lifetime belongs to a specific entity, such as a profile editor draft.
+
+When changing a dynamic route or shared component, verify navigation between distinct parameters on the same route template, including visits to empty destinations. Check browser history and overlapping requests, and confirm that headings, links, statistics, and ownership controls agree with the destination.
+
 ## Authentication and voting rollout
 
 The production site serves `https://www.donaam.app`. The apex redirects there. Set the origin to the host that actually serves the app so browser writes and host-only cookies use the same origin. Vercel runs the Pages API on Node.js 24.x, pinned in `package.json`. The app uses Node's asynchronous Argon2id and a dedicated Supabase PostgreSQL connection for authentication and vote writes.

@@ -21,7 +21,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useVotes } from "../../../../lib/useVotes";
 import LookCard from "../../../../components/LookCard";
-import { supabase } from "../../../../lib/supabaseClient";
+import { useLookApprovals } from "../../../../lib/useLookApprovals";
+import { getLookApprovalStats } from "../../../../lib/lookApprovalStats";
 import { getLooksPageData } from "../../../../lib/looksPageData";
 import { getSeasonNavContext } from "../../../../lib/seasonNavData";
 
@@ -29,16 +30,13 @@ import { getSeasonNavContext } from "../../../../lib/seasonNavData";
  * Reusable LooksPage component (shared with pages/looks.js).
  * Displays all looks for a season with chronological/approval sorting and voting.
  */
-function LooksPage({ initialLooks = [], initialPublicApproval = null, initialUserApproval = null, categorySequenceMap = {}, franchiseSlug = "", seasonNumber = null }) {
+function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "", seasonNumber = null }) {
   const { user, votes, submitVote } = useVotes();
-  const [looks, setLooks] = useState(initialLooks);
+  const { looks, handleVote } = useLookApprovals(initialLooks, submitVote);
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const [publicApproval, setPublicApproval] = useState(initialPublicApproval);
-  const [publicVoteCount, setPublicVoteCount] = useState(0);
-  const [userApproval, setUserApproval] = useState(initialUserApproval);
-  const [userVoteCount, setUserVoteCount] = useState(0);
+  const { publicApproval, publicVoteCount, userApproval, userVoteCount } = getLookApprovalStats(looks, votes);
   const sortBtnRef = useRef(null);
   const sortMenuRef = useRef(null);
 
@@ -71,35 +69,6 @@ function LooksPage({ initialLooks = [], initialPublicApproval = null, initialUse
   }
 
   const mobileApprovalHeaderStyle = { gap: "16px", flexDirection: "column" };
-
-  useEffect(() => {
-    if (looks.length === 0) {
-      setPublicApproval(null);
-      setUserApproval(null);
-      return;
-    }
-
-    let publicToots = 0, publicTotal = 0;
-    looks.forEach((look) => {
-      if (look.overallApproval !== null) {
-        const tootCount = Math.round((look.overallApproval / 100) * look.overallVoteCount);
-        publicToots += tootCount;
-        publicTotal += look.overallVoteCount;
-      }
-    });
-    const publicApprovalPct = publicTotal > 0 ? (publicToots / publicTotal) * 100 : null;
-    setPublicApproval(publicApprovalPct);
-    setPublicVoteCount(publicTotal);
-
-    let userToots = 0, userTotal = 0;
-    looks.forEach((look) => {
-      if (votes[look.id] === "TOOT") userToots += 1;
-      if (votes[look.id]) userTotal += 1;
-    });
-    const userApprovalPct = userTotal > 0 ? (userToots / userTotal) * 100 : null;
-    setUserApproval(userApprovalPct);
-    setUserVoteCount(userTotal);
-  }, [looks, votes]);
 
   function getSortedLooks() {
     const looksCopy = [...looks];
@@ -136,36 +105,6 @@ function LooksPage({ initialLooks = [], initialPublicApproval = null, initialUse
     }
 
     return looksCopy;
-  }
-
-  useEffect(() => {
-    setLooks(initialLooks);
-  }, [initialLooks]);
-
-  async function handleVote(lookUuid, value) {
-    if (!(await submitVote(lookUuid, value))) return;
-
-    try {
-      const { data: votes, error } = await supabase
-        .from("votes")
-        .select("vote")
-        .eq("look_uuid", lookUuid);
-      if (!error && votes) {
-        let toot = 0, total = 0;
-        votes.forEach((row) => {
-          if (row.vote === "TOOT") toot += 1;
-          total += 1;
-        });
-        const overallApproval = total > 0 ? Math.round((toot / total) * 100) : null;
-        setLooks((prevLooks) => prevLooks.map((look) =>
-          look.id === lookUuid
-            ? { ...look, overallApproval, overallVoteCount: total }
-            : look
-        ));
-      }
-    } catch (err) {
-      // ignore
-    }
   }
 
   const mobileContentStyle = { paddingTop: "0px", paddingLeft: "10px", paddingRight: "10px", paddingBottom: "32px" };

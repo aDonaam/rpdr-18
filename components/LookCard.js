@@ -262,19 +262,12 @@ function CategoryPill({ categoryName, categoryHref, categoryIsLink }) {
 export default function LookCard({ look, userVote = null, onVote, headerMode = "home", franchiseSlug, seasonNumber }) {
   const imageSrc = typeof look?.image_path === "string" ? look.image_path.trim() : "";
   const lookNote = typeof look?.look_note === "string" ? look.look_note.trim() : "";
-  const [approval, setApproval] = useState(
-    look?.overallApproval != null ? Math.round(look.overallApproval) : null
-  );
-  const [voteCount, setVoteCount] = useState(look?.overallVoteCount || 0);
+  const approval = look?.overallApproval != null ? Math.round(look.overallApproval) : null;
+  const voteCount = look?.overallVoteCount || 0;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const savingRef = useRef(false);
   const router = useRouter();
-
-  useEffect(() => {
-    setApproval(look?.overallApproval != null ? Math.round(look.overallApproval) : null);
-    setVoteCount(look?.overallVoteCount || 0);
-  }, [look?.overallApproval, look?.overallVoteCount]);
 
   // Keep this after hooks so a reused card never changes hook order while new
   // data is arriving.

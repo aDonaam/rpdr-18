@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useRouter } from "next/router";
 import Layout from "../components/Layout";
 import { SessionProvider } from "../lib/session";
+import { VotesProvider } from "../lib/useVotes";
 import { oswald } from "../lib/fonts";
 import "../styles/globals.css";
 
@@ -41,9 +42,11 @@ export default function App({ Component, pageProps }) {
   return (
     <div className={oswald.className}>
       <SessionProvider>
-        <Layout seasonNav={pageProps.seasonNav}>
-          <Component {...pageProps} />
-        </Layout>
+        <VotesProvider>
+          <Layout seasonNav={pageProps.seasonNav}>
+            <Component {...pageProps} />
+          </Layout>
+        </VotesProvider>
       </SessionProvider>
     </div>
   );

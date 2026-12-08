@@ -8,44 +8,31 @@
  * Routes inject season-aware data via props.
  */
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useVotes } from "../lib/useVotes";
 import LookCard from "./LookCard";
-import { supabase } from "../lib/supabaseClient";
+import { useLookApprovals } from "../lib/useLookApprovals";
+import { getLookApprovalStats, getLookGroupRanks } from "../lib/lookApprovalStats";
 import { getQueenImagePath } from "../lib/queenImagePath";
 
-export default function QueenPage({ initialLooks, queenName: initialQueenName, queenSlug: initialQueenSlug, queenImagePath: initialQueenImagePath, initialPublicRank, initialTotalQueens, allLooksData: initialAllLooksData, allVotesData: initialAllVotesData, categorySequenceMap = {}, franchiseSlug, seasonNumber }) {
-  const [queenName, setQueenName] = useState(initialQueenName);
-  const [queenSlug, setQueenSlug] = useState(initialQueenSlug);
-  const [queenImagePath, setQueenImagePath] = useState(initialQueenImagePath);
+export default function QueenPage({ initialLooks, queenName, queenSlug, queenImagePath, initialPublicRank, initialTotalQueens, allLooksData, allVotesData, categorySequenceMap = {}, franchiseSlug, seasonNumber }) {
   const { user, votes, submitVote } = useVotes();
-  const [looks, setLooks] = useState(initialLooks);
+  const { looks, handleVote } = useLookApprovals(initialLooks, submitVote, false);
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const [publicApproval, setPublicApproval] = useState(null);
-  const [publicRank, setPublicRank] = useState(initialPublicRank || null);
-  const [publicVoteCount, setPublicVoteCount] = useState(0);
-  const [userApproval, setUserApproval] = useState(null);
-  const [userRank, setUserRank] = useState(null);
-  const [userVoteCount, setUserVoteCount] = useState(0);
-  const [totalQueens, setTotalQueens] = useState(initialTotalQueens || 0);
   const sortBtnRef = useRef(null);
   const sortMenuRef = useRef(null);
-  const userRankDataCache = useRef(initialAllLooksData && initialAllVotesData ? { allLooks: initialAllLooksData, allVotes: initialAllVotesData } : null);
 
-  // Update cache when server props change
-  useEffect(() => {
-    if (initialAllLooksData && initialAllVotesData) {
-      userRankDataCache.current = { allLooks: initialAllLooksData, allVotes: initialAllVotesData };
+  const { publicApproval, publicVoteCount, userApproval, userVoteCount } = getLookApprovalStats(looks, votes);
+  const groupId = initialLooks[0]?.appearance_id;
+  const userId = user?.userId;
+  const { publicRank, userRank, totalGroups: totalQueens } = useMemo(() => {
+    if (!groupId || !allLooksData || !allVotesData) {
+      return { publicRank: groupId ? initialPublicRank : null, userRank: null, totalGroups: initialTotalQueens };
     }
-  }, [initialAllLooksData, initialAllVotesData]);
-
-  // Sync publicRank/totalQueens when server props change
-  useEffect(() => {
-    setPublicRank(initialPublicRank || null);
-    setTotalQueens(initialTotalQueens || 0);
-  }, [initialPublicRank, initialTotalQueens]);
+    return getLookGroupRanks(allLooksData, allVotesData, "appearance_id", groupId, userId);
+  }, [allLooksData, allVotesData, groupId, userId, initialPublicRank, initialTotalQueens]);
 
   useEffect(() => {
     function handleResize() {
@@ -115,206 +102,6 @@ export default function QueenPage({ initialLooks, queenName: initialQueenName, q
     return looksCopy;
   }
 
-  // Calculate approval stats and user ranking
-  useEffect(() => {
-    async function calculateStats() {
-      if (looks.length === 0) return;
-
-      // Calculate public approval for this queen
-      let publicToots = 0, publicTotal = 0;
-      looks.forEach((look) => {
-        if (look.overallApproval !== null) {
-          const tootCount = Math.round((look.overallApproval / 100) * look.overallVoteCount);
-          publicToots += tootCount;
-          publicTotal += look.overallVoteCount;
-        }
-      });
-      const publicApprovalPct = publicTotal > 0 ? (publicToots / publicTotal) * 100 : null;
-      setPublicApproval(publicApprovalPct);
-      setPublicVoteCount(publicTotal);
-
-      // Calculate user approval for this queen
-      let userToots = 0, userTotal = 0;
-      looks.forEach((look) => {
-        if (votes[look.id] === "TOOT") userToots += 1;
-        if (votes[look.id]) userTotal += 1;
-      });
-      const userApprovalPct = userTotal > 0 ? (userToots / userTotal) * 100 : null;
-      setUserApproval(userApprovalPct);
-      setUserVoteCount(userTotal);
-
-      // Calculate public rank across all queens (in this season)
-      try {
-        let allLooksData, allVotesData;
-        if (!userRankDataCache.current) {
-          // Should not happen if data loader passed data, but fallback just in case
-          setPublicRank(initialPublicRank || null);
-        } else {
-          allLooksData = userRankDataCache.current.allLooks;
-          allVotesData = userRankDataCache.current.allVotes;
-
-          if (allLooksData && allVotesData) {
-            // The current queen's own looks all share one appearance_id.
-            const currentAppearanceId = looks[0]?.appearance_id;
-
-            // Group looks by season appearance
-            const appearanceLooks = {};
-            allLooksData.forEach((look) => {
-              if (!appearanceLooks[look.appearance_id]) {
-                appearanceLooks[look.appearance_id] = [];
-              }
-              appearanceLooks[look.appearance_id].push(look.id);
-            });
-
-            // Calculate public approval per appearance
-            const appearancePublicApprovals = {};
-            Object.entries(appearanceLooks).forEach(([appearanceId, lookIds]) => {
-              let toots = 0, total = 0;
-              (allVotesData || []).forEach((vote) => {
-                if (lookIds.includes(vote.look_uuid)) {
-                  if (vote.vote === "TOOT") toots += 1;
-                  total += 1;
-                }
-              });
-              appearancePublicApprovals[appearanceId] = total > 0 ? (toots / total) * 100 : 0;
-            });
-
-            // Build array of appearances with approval percentages
-            const appearanceRows = Object.entries(appearancePublicApprovals).map(([appearanceId, approval]) => ({
-              appearanceId,
-              approval,
-            }));
-
-            // Sort by approval descending
-            appearanceRows.sort((a, b) => b.approval - a.approval);
-
-            // Assign ranks with tie handling (dense rank)
-            let lastApproval = null;
-            let currentRank = 0;
-            appearanceRows.forEach((row, index) => {
-              const approvalKey = row.approval.toFixed(6);
-              if (index === 0 || approvalKey !== lastApproval) {
-                currentRank = index + 1;
-                lastApproval = approvalKey;
-              }
-              row.rank = currentRank;
-            });
-
-            // Find rank of current queen
-            const currentAppearanceRow = appearanceRows.find((row) => row.appearanceId === currentAppearanceId);
-            setPublicRank(currentAppearanceRow ? currentAppearanceRow.rank : null);
-            setTotalQueens(appearanceRows.length);
-          }
-        }
-      } catch (err) {
-        console.error("Error calculating public rank:", err);
-      }
-
-      // Calculate user rank across all queens (only if user is logged in)
-      if (user && user.userId) {
-        try {
-          let allLooksData, allVotesData;
-          if (!userRankDataCache.current) {
-            setUserRank(null);
-          } else {
-            allLooksData = userRankDataCache.current.allLooks;
-            allVotesData = userRankDataCache.current.allVotes;
-
-            if (allLooksData && allVotesData) {
-              const currentAppearanceId = looks[0]?.appearance_id;
-
-              const appearanceLooks = {};
-              allLooksData.forEach((look) => {
-                if (!appearanceLooks[look.appearance_id]) {
-                  appearanceLooks[look.appearance_id] = [];
-                }
-                appearanceLooks[look.appearance_id].push(look.id);
-              });
-
-              const appearanceUserApprovals = {};
-              Object.entries(appearanceLooks).forEach(([appearanceId, lookIds]) => {
-                let toots = 0, total = 0;
-                (allVotesData || []).forEach((vote) => {
-                  if (vote.user_id === user.userId && lookIds.includes(vote.look_uuid)) {
-                    if (vote.vote === "TOOT") toots += 1;
-                    total += 1;
-                  }
-                });
-                appearanceUserApprovals[appearanceId] = total > 0 ? { approval: (toots / total) * 100, total } : null;
-              });
-
-              // Build array of appearances with user approval percentages (only ones with votes)
-              const appearanceUserRows = Object.entries(appearanceUserApprovals)
-                .filter(([, data]) => data !== null)
-                .map(([appearanceId, data]) => ({
-                  appearanceId,
-                  approval: data.approval,
-                }));
-
-              // Sort by approval descending
-              appearanceUserRows.sort((a, b) => b.approval - a.approval);
-
-              // Assign ranks with tie handling (dense rank)
-              let lastApproval = null;
-              let currentRank = 0;
-              appearanceUserRows.forEach((row, index) => {
-                const approvalKey = row.approval.toFixed(6);
-                if (index === 0 || approvalKey !== lastApproval) {
-                  currentRank = index + 1;
-                  lastApproval = approvalKey;
-                }
-                row.rank = currentRank;
-              });
-
-              // Find rank of current queen
-              const currentAppearanceRow = appearanceUserRows.find((row) => row.appearanceId === currentAppearanceId);
-              setUserRank(currentAppearanceRow ? currentAppearanceRow.rank : null);
-            }
-          }
-        } catch (err) {
-          console.error("Error calculating user rank:", err);
-        }
-      } else {
-        setUserRank(null);
-      }
-    }
-
-    calculateStats();
-  }, [looks, votes, user, queenName]);
-
-  useEffect(() => {
-    setLooks(initialLooks);
-  }, [initialLooks]);
-
-  async function handleVote(lookUuid, value) {
-    if (!(await submitVote(lookUuid, value))) return;
-
-    try {
-      const { data: votes, error } = await supabase
-        .from("votes")
-        .select("vote")
-        .eq("look_uuid", lookUuid);
-      if (!error && votes) {
-        let toot = 0, total = 0;
-        votes.forEach((row) => {
-          if (row.vote === "TOOT") toot += 1;
-          total += 1;
-        });
-        const overallApproval = total > 0 ? (toot / total) * 100 : null;
-        setLooks((prevLooks) => prevLooks.map((look) =>
-          look.id === lookUuid
-            ? { ...look, overallApproval, overallVoteCount: total }
-            : look
-        ));
-      }
-    } catch (err) {
-      // ignore
-    }
-
-    // Clear rank calculation cache so fresh data is fetched on next calculateStats run
-    userRankDataCache.current = null;
-  }
-
   const mobileContentStyle = { paddingTop: "0px", paddingLeft: "10px", paddingRight: "10px", paddingBottom: "32px" };
   const mobileHeaderStyle = { paddingTop: "0px", marginBottom: "2px" };
   const mobilePortraitStyle = { width: "96px", height: "96px" };
@@ -346,7 +133,7 @@ export default function QueenPage({ initialLooks, queenName: initialQueenName, q
             <div style={mergeStyles(styles.queenStatCol, isMobile ? styles.queenStatColMobile : {})}>
               <div style={styles.statLabel}>{user ? `${user.username}'s Approval` : "Your Approval"}</div>
               <div style={styles.statValue}>{userApproval !== null ? `${userApproval.toFixed(1)}%` : "—"}</div>
-              {userVoteCount > 0 && totalQueens > 0 && <div style={styles.statRank}>{userRank}{userRank === 1 ? "st" : userRank === 2 ? "nd" : userRank === 3 ? "rd" : "th"} of {totalQueens} queens ({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>}
+              {userRank !== null && userVoteCount > 0 && totalQueens > 0 && <div style={styles.statRank}>{userRank}{userRank === 1 ? "st" : userRank === 2 ? "nd" : userRank === 3 ? "rd" : "th"} of {totalQueens} queens ({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>}
             </div>
           </div>
         )}

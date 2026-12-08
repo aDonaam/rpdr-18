@@ -9,59 +9,39 @@
  * Routes inject season-aware data via props.
  */
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useVotes } from "../lib/useVotes";
 import LookCard from "./LookCard";
-import { supabase } from "../lib/supabaseClient";
+import { useLookApprovals } from "../lib/useLookApprovals";
+import { getLookApprovalStats, getLookGroupRanks } from "../lib/lookApprovalStats";
 
 export default function CategoryPage({
   initialLooks,
-  categoryName: initialCategoryName,
-  categorySlug: initialCategorySlug,
+  categoryName,
   initialPublicRank,
   totalCategories: initialTotalCategories,
-  allLooksData: initialAllLooksData,
-  allVotesData: initialAllVotesData,
+  allLooksData,
+  allVotesData,
   franchiseSlug,
   seasonNumber,
 }) {
-  const [categoryName, setCategoryName] = useState(initialCategoryName);
-  const [categorySlug, setCategorySlug] = useState(initialCategorySlug);
   const { user, votes, submitVote } = useVotes();
-  const [looks, setLooks] = useState(initialLooks);
+  const { looks, handleVote } = useLookApprovals(initialLooks, submitVote);
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const [publicApproval, setPublicApproval] = useState(null);
-  const [publicVoteCount, setPublicVoteCount] = useState(0);
-  const [userApproval, setUserApproval] = useState(null);
-  const [userVoteCount, setUserVoteCount] = useState(0);
-  const [publicRank, setPublicRank] = useState(initialPublicRank || null);
-  const [userRank, setUserRank] = useState(null);
-  const [totalCategories, setTotalCategories] = useState(initialTotalCategories || 0);
   const sortBtnRef = useRef(null);
   const sortMenuRef = useRef(null);
-  const userRankDataCache = useRef(initialAllLooksData && initialAllVotesData ? { allLooks: initialAllLooksData, allVotes: initialAllVotesData } : null);
 
-  // Update cache when server props change
-  useEffect(() => {
-    if (initialAllLooksData && initialAllVotesData) {
-      userRankDataCache.current = { allLooks: initialAllLooksData, allVotes: initialAllVotesData };
+  const { publicApproval, publicVoteCount, userApproval, userVoteCount } = getLookApprovalStats(looks, votes);
+  const groupId = initialLooks[0]?.category_id;
+  const userId = user?.userId;
+  const { publicRank, userRank, totalGroups: totalCategories } = useMemo(() => {
+    if (!groupId || !allLooksData || !allVotesData) {
+      return { publicRank: groupId ? initialPublicRank : null, userRank: null, totalGroups: initialTotalCategories };
     }
-  }, [initialAllLooksData, initialAllVotesData]);
-
-  // Sync looks/name/slug/rank when server props change (e.g. client-side navigation
-  // between two category pages reuses this component and gets fresh SSR props)
-  useEffect(() => {
-    setLooks(initialLooks);
-    setCategoryName(initialCategoryName || "");
-    setCategorySlug(initialCategorySlug || "");
-    setTotalCategories(initialTotalCategories || 0);
-  }, [initialLooks, initialCategoryName, initialCategorySlug, initialTotalCategories]);
-
-  useEffect(() => {
-    setPublicRank(initialPublicRank || null);
-  }, [initialPublicRank]);
+    return getLookGroupRanks(allLooksData, allVotesData, "category_id", groupId, userId);
+  }, [allLooksData, allVotesData, groupId, userId, initialPublicRank, initialTotalCategories]);
 
   useEffect(() => {
     function handleResize() {
@@ -134,162 +114,6 @@ export default function CategoryPage({
     return looksCopy;
   }
 
-  // Calculate approval stats and ranking (season-scoped via cached allLooksData/allVotesData)
-  useEffect(() => {
-    function calculateStats() {
-      if (looks.length === 0) {
-        setPublicApproval(null);
-        setUserApproval(null);
-        setPublicRank(null);
-        setUserRank(null);
-        return;
-      }
-
-      // Calculate public approval for all looks in this category
-      let publicToots = 0, publicTotal = 0;
-      looks.forEach((look) => {
-        if (look.overallApproval !== null) {
-          const tootCount = Math.round((look.overallApproval / 100) * look.overallVoteCount);
-          publicToots += tootCount;
-          publicTotal += look.overallVoteCount;
-        }
-      });
-      const publicApprovalPct = publicTotal > 0 ? (publicToots / publicTotal) * 100 : null;
-      setPublicApproval(publicApprovalPct);
-      setPublicVoteCount(publicTotal);
-
-      // Calculate user approval for all looks in this category
-      let userToots = 0, userTotal = 0;
-      looks.forEach((look) => {
-        if (votes[look.id] === "TOOT") userToots += 1;
-        if (votes[look.id]) userTotal += 1;
-      });
-      const userApprovalPct = userTotal > 0 ? (userToots / userTotal) * 100 : null;
-      setUserApproval(userApprovalPct);
-      setUserVoteCount(userTotal);
-
-      const cache = userRankDataCache.current;
-      if (!cache) {
-        setPublicRank(initialPublicRank || null);
-        setUserRank(null);
-        return;
-      }
-
-      const { allLooks: allLooksData, allVotes: allVotesData } = cache;
-      if (!allLooksData || !allVotesData) return;
-
-      const currentCategoryId = looks[0]?.category_id;
-
-      // Group season-scoped looks by category_id
-      const categoryLooks = {};
-      allLooksData.forEach((look) => {
-        if (!categoryLooks[look.category_id]) categoryLooks[look.category_id] = [];
-        categoryLooks[look.category_id].push(look.id);
-      });
-
-      // Calculate public approval per category (season-scoped)
-      const categoryPublicApprovals = {};
-      Object.entries(categoryLooks).forEach(([catId, lookIds]) => {
-        let toots = 0, total = 0;
-        allVotesData.forEach((vote) => {
-          if (lookIds.includes(vote.look_uuid)) {
-            if (vote.vote === "TOOT") toots += 1;
-            total += 1;
-          }
-        });
-        categoryPublicApprovals[catId] = total > 0 ? (toots / total) * 100 : 0;
-      });
-
-      const categoryRows = Object.entries(categoryPublicApprovals).map(([catId, approval]) => ({
-        catId,
-        approval,
-      }));
-      categoryRows.sort((a, b) => b.approval - a.approval);
-
-      let lastApproval = null;
-      let currentRank = 0;
-      categoryRows.forEach((row, index) => {
-        const approvalKey = row.approval.toFixed(6);
-        if (index === 0 || approvalKey !== lastApproval) {
-          currentRank = index + 1;
-          lastApproval = approvalKey;
-        }
-        row.rank = currentRank;
-      });
-
-      setTotalCategories(categoryRows.length);
-      const currentCategoryRow = categoryRows.find((row) => row.catId === currentCategoryId);
-      setPublicRank(currentCategoryRow ? currentCategoryRow.rank : null);
-
-      // Calculate user rank across all categories (only if user is logged in)
-      if (user && user.userId) {
-        const categoryUserApprovals = {};
-        Object.entries(categoryLooks).forEach(([catId, lookIds]) => {
-          let toots = 0, total = 0;
-          allVotesData.forEach((vote) => {
-            if (vote.user_id === user.userId && lookIds.includes(vote.look_uuid)) {
-              if (vote.vote === "TOOT") toots += 1;
-              total += 1;
-            }
-          });
-          categoryUserApprovals[catId] = total > 0 ? { approval: (toots / total) * 100, total } : null;
-        });
-
-        const categoryUserRows = Object.entries(categoryUserApprovals)
-          .filter(([, data]) => data !== null)
-          .map(([catId, data]) => ({ catId, approval: data.approval }));
-        categoryUserRows.sort((a, b) => b.approval - a.approval);
-
-        let lastUserApproval = null;
-        let currentUserRank = 0;
-        categoryUserRows.forEach((row, index) => {
-          const approvalKey = row.approval.toFixed(6);
-          if (index === 0 || approvalKey !== lastUserApproval) {
-            currentUserRank = index + 1;
-            lastUserApproval = approvalKey;
-          }
-          row.rank = currentUserRank;
-        });
-
-        const currentUserCategoryRow = categoryUserRows.find((row) => row.catId === currentCategoryId);
-        setUserRank(currentUserCategoryRow ? currentUserCategoryRow.rank : null);
-      } else {
-        setUserRank(null);
-      }
-    }
-
-    calculateStats();
-  }, [looks, votes, user]);
-
-  async function handleVote(lookUuid, value) {
-    if (!(await submitVote(lookUuid, value))) return;
-
-    try {
-      const { data: voteRows, error } = await supabase
-        .from("votes")
-        .select("vote")
-        .eq("look_uuid", lookUuid);
-      if (!error && voteRows) {
-        let toot = 0, total = 0;
-        voteRows.forEach((row) => {
-          if (row.vote === "TOOT") toot += 1;
-          total += 1;
-        });
-        const overallApproval = total > 0 ? Math.round((toot / total) * 100) : null;
-        setLooks((prevLooks) => prevLooks.map((look) =>
-          look.id === lookUuid
-            ? { ...look, overallApproval, overallVoteCount: total }
-            : look
-        ));
-      }
-    } catch (err) {
-      // ignore
-    }
-
-    // Clear rank calculation cache so fresh data is fetched on next calculateStats run
-    userRankDataCache.current = null;
-  }
-
   const mobileContentStyle = { paddingTop: "0px", paddingLeft: "10px", paddingRight: "10px", paddingBottom: "32px" };
   const mobileHeaderStyle = { paddingTop: "0px", marginBottom: "2px" };
 
@@ -308,7 +132,7 @@ export default function CategoryPage({
           <div style={mergeStyles(styles.queenStatCol, isMobile ? styles.queenStatColMobile : {})}>
             <div style={styles.statLabel}>{user ? `${user.username}'s Approval` : "Your Approval"}</div>
             <div style={styles.statValue}>{userApproval !== null ? `${userApproval.toFixed(1)}%` : "—"}</div>
-            {userVoteCount > 0 && totalCategories > 0 && <div style={styles.statRank}>{userRank}{userRank === 1 ? "st" : userRank === 2 ? "nd" : userRank === 3 ? "rd" : "th"} of {totalCategories} categories ({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>}
+            {userRank !== null && userVoteCount > 0 && totalCategories > 0 && <div style={styles.statRank}>{userRank}{userRank === 1 ? "st" : userRank === 2 ? "nd" : userRank === 3 ? "rd" : "th"} of {totalCategories} categories ({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>}
           </div>
         </div>
         <p style={styles.subtitle}>
