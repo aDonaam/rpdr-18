@@ -1,3 +1,4 @@
+import { displayPercent } from "../lib/exactStats.mjs";
 /**
  * components/SeasonHome.js
  *
@@ -165,7 +166,7 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                       <td style={mergeStyles(styles.approvalCol, mobileTableStyles.approvalCol)}>
                         {q.approvalPct != null ? (
                           <span style={mergeStyles(styles.approvalBadge, mobileTableStyles.approvalBadge)}>
-                            {q.approvalPct.toFixed(1)}%
+                            {displayPercent(q.toots, q.totalVotes)}%
                           </span>
                         ) : (
                           <span style={styles.approvalLabel}>no votes yet</span>
@@ -233,7 +234,7 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                       <td style={mergeStyles(styles.approvalCol, mobileTableStyles.approvalCol)}>
                         {c.approvalPct != null ? (
                           <span style={mergeStyles(styles.approvalBadge, mobileTableStyles.approvalBadge)}>
-                            {c.approvalPct.toFixed(1)}%
+                            {displayPercent(c.toots, c.totalVotes)}%
                           </span>
                         ) : (
                           <span style={styles.approvalLabel}>no votes yet</span>
@@ -284,7 +285,7 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                     <td></td>
                   </tr>
                   {initialUsers.map((user) => (
-                    <tr key={user.user_id} style={mergeStyles(styles.userRow, mobileTableStyles.userRow)}>
+                    <tr key={user.username} style={mergeStyles(styles.userRow, mobileTableStyles.userRow)}>
                       <td style={mergeStyles(styles.userVotesCol, mobileTableStyles.userVotesCol)}>
                         <span style={mergeStyles(styles.userVotesBadge, mobileTableStyles.userVotesBadge)}>
                           {user.totalVotes} {user.totalVotes === 1 ? "vote" : "votes"}
@@ -301,7 +302,7 @@ export default function SeasonHome({ initialLooks, initialCategories, initialUse
                       <td style={mergeStyles(styles.approvalCol, mobileTableStyles.approvalCol)}>
                         {user.approvalPct != null ? (
                           <span style={mergeStyles(styles.approvalBadge, mobileTableStyles.approvalBadge)}>
-                            {user.approvalPct.toFixed(1)}%
+                            {displayPercent(user.toots, user.totalVotes)}%
                           </span>
                         ) : (
                           <span style={styles.approvalLabel}>no votes yet</span>

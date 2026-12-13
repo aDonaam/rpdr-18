@@ -21,7 +21,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useVotes } from "../../../../lib/useVotes";
 import LookCard from "../../../../components/LookCard";
-import { useLookApprovals } from "../../../../lib/useLookApprovals";
+import { compareLookApproval } from "../../../../lib/exactStats.mjs";
 import { getLookApprovalStats } from "../../../../lib/lookApprovalStats";
 import { getLooksPageData } from "../../../../lib/looksPageData";
 import { getSeasonPageProps } from "../../../../lib/seasonPageProps";
@@ -31,12 +31,12 @@ import { getSeasonPageProps } from "../../../../lib/seasonPageProps";
  * Displays all looks for a season with chronological/approval sorting and voting.
  */
 function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "", seasonNumber = null }) {
-  const { user, votes, submitVote } = useVotes();
-  const { looks, handleVote } = useLookApprovals(initialLooks, submitVote);
+  const { user, votes, confirmedVotes, voteLoadError, submitVote: handleVote } = useVotes();
+  const looks = initialLooks;
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
-  const { publicApproval, publicVoteCount, userApproval, userVoteCount } = getLookApprovalStats(looks, votes);
+  const { publicApproval, publicVoteCount, userApproval, userVoteCount } = getLookApprovalStats(looks, confirmedVotes);
   const sortBtnRef = useRef(null);
   const sortMenuRef = useRef(null);
 
@@ -75,24 +75,22 @@ function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "",
 
     if (sortOption === "approval") {
       looksCopy.sort((a, b) => {
-        const approvalDiff = (b.overallApproval || 0) - (a.overallApproval || 0);
+        const approvalDiff = compareLookApproval(a, b);
         if (approvalDiff !== 0) return approvalDiff;
-        const voteCountDiff = (b.overallVoteCount || 0) - (a.overallVoteCount || 0);
-        if (voteCountDiff !== 0) return voteCountDiff;
-        const catSeqA = categorySequenceMap[a.category_id] || 999;
-        const catSeqB = categorySequenceMap[b.category_id] || 999;
+        const catSeqA = categorySequenceMap[a.category_id] ?? 999;
+        const catSeqB = categorySequenceMap[b.category_id] ?? 999;
         if (catSeqA !== catSeqB) return catSeqA - catSeqB;
         const lookSeqA = a.sequence !== null ? a.sequence : 999;
         const lookSeqB = b.sequence !== null ? b.sequence : 999;
         if (lookSeqA !== 999 || lookSeqB !== 999) {
           if (lookSeqA !== lookSeqB) return lookSeqA - lookSeqB;
         }
-        return (a.appearanceDisplayName || "").localeCompare(b.appearanceDisplayName || "");
+        return (a.appearanceDisplayName || "").localeCompare(b.appearanceDisplayName || "") || a.id.localeCompare(b.id);
       });
     } else {
       looksCopy.sort((a, b) => {
-        const catSeqA = categorySequenceMap[a.category_id] || 999;
-        const catSeqB = categorySequenceMap[b.category_id] || 999;
+        const catSeqA = categorySequenceMap[a.category_id] ?? 999;
+        const catSeqB = categorySequenceMap[b.category_id] ?? 999;
         if (catSeqA !== catSeqB) return catSeqA - catSeqB;
 
         const lookSeqA = a.sequence !== null ? a.sequence : 999;
@@ -100,7 +98,7 @@ function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "",
         if (lookSeqA !== 999 || lookSeqB !== 999) {
           if (lookSeqA !== lookSeqB) return lookSeqA - lookSeqB;
         }
-        return (a.appearanceDisplayName || "").localeCompare(b.appearanceDisplayName || "");
+        return (a.appearanceDisplayName || "").localeCompare(b.appearanceDisplayName || "") || a.id.localeCompare(b.id);
       });
     }
 
@@ -121,13 +119,13 @@ function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "",
         <div style={mergeStyles(styles.approvalHeaderContainer, isMobile ? mobileApprovalHeaderStyle : {})}>
           <div style={mergeStyles(styles.queenStatCol, isMobile ? styles.queenStatColMobile : {})}>
             <div style={styles.statLabel}>Public Approval</div>
-            <div style={styles.statValue}>{publicApproval !== null ? `${publicApproval.toFixed(1)}%` : "—"}</div>
+            <div style={styles.statValue}>{publicApproval !== null ? `${publicApproval}%` : "—"}</div>
             <div style={styles.statRank}>({publicVoteCount} {publicVoteCount === 1 ? "vote" : "votes"})</div>
           </div>
           <div style={mergeStyles(styles.queenStatCol, isMobile ? styles.queenStatColMobile : {})}>
             <div style={styles.statLabel}>{user ? `${user.username}'s Approval` : "Your Approval"}</div>
-            <div style={styles.statValue}>{userApproval !== null ? `${userApproval.toFixed(1)}%` : "—"}</div>
-            <div style={styles.statRank}>({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>
+            <div style={styles.statValue}>{voteLoadError ? "Unavailable" : userApproval !== null ? `${userApproval}%` : "—"}</div>
+            {userVoteCount !== null && <div style={styles.statRank}>({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>}
           </div>
         </div>
         <p style={styles.subtitle}>{looks.length} looks from {seasonNumber ? `Season ${seasonNumber}` : "this season"}</p>
@@ -173,6 +171,7 @@ function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "",
               look={look}
               priority={index === 0}
               userVote={votes[look.id] || null}
+              voteStatus={voteLoadError ? "Your vote could not be loaded." : !confirmedVotes ? "Loading your votes…" : null}
               onVote={handleVote}
               franchiseSlug={franchiseSlug}
               seasonNumber={seasonNumber}

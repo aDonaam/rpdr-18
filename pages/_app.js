@@ -25,7 +25,10 @@ export default function App({ Component, pageProps }) {
 
   useEffect(() => {
     // Scroll to top when route change completes and new page loads
-    const handleRouteChangeComplete = () => {
+    let previous = router.asPath;
+    const handleRouteChangeComplete = (url) => {
+      if (previous === url) return;
+      previous = url;
       // Use requestAnimationFrame to ensure the DOM has updated before scrolling
       requestAnimationFrame(() => {
         scrollToTop();
@@ -44,7 +47,7 @@ export default function App({ Component, pageProps }) {
       <SessionProvider>
         <VotesProvider>
           <Layout seasonNav={pageProps.seasonNav}>
-            <Component {...pageProps} />
+            <Component key={JSON.stringify([pageProps.franchiseSlug, pageProps.seasonNumber, pageProps.groupId, pageProps.profileUserId])} {...pageProps} />
           </Layout>
         </VotesProvider>
       </SessionProvider>

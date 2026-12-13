@@ -1,3 +1,4 @@
+import { displayPercent } from "../lib/exactStats.mjs";
 // components/LookCard.js
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -238,10 +239,10 @@ function CategoryPill({ categoryName, categoryHref, categoryIsLink }) {
   );
 }
 
-export default function LookCard({ look, userVote = null, onVote, headerMode = "home", franchiseSlug, seasonNumber, priority = false }) {
+export default function LookCard({ look, userVote = null, voteStatus, onVote, headerMode = "home", franchiseSlug, seasonNumber, priority = false }) {
   const imageSrc = typeof look?.image_path === "string" ? look.image_path.trim() : "";
   const lookNote = typeof look?.look_note === "string" ? look.look_note.trim() : "";
-  const approval = look?.overallApproval != null ? Math.round(look.overallApproval) : null;
+  const approval = displayPercent(look?.tootCount, look?.overallVoteCount, 0);
   const voteCount = look?.overallVoteCount || 0;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -268,7 +269,7 @@ export default function LookCard({ look, userVote = null, onVote, headerMode = "
 
   const queenHref = seasonQueenRoute(franchiseSlug, seasonNumber, look.queenSlug);
   const categoryHref = seasonCategoryRoute(franchiseSlug, seasonNumber, look.categorySlug);
-  const queenIsLink = headerMode !== "queen";
+  const queenIsLink = headerMode !== "queen" && Boolean(look.queenSlug);
   const categoryIsLink = headerMode !== "category";
 
   async function handleClick(vote) {
@@ -353,11 +354,11 @@ export default function LookCard({ look, userVote = null, onVote, headerMode = "
             ? "You reviewed this look positively."
             : userVote === "BOOT"
               ? "You reviewed this look negatively."
-              : "You have not reviewed this look."}
+              : voteStatus || "You have not reviewed this look."}
         </div>
         <div style={styles.publicNote}>
-          Public approval: {typeof approval === "number" && voteCount > 0
-            ? `${Math.round(approval)}% (${voteCount} ${voteCount === 1 ? "vote" : "votes"})`
+          Public approval: {approval !== null
+            ? `${approval}% (${voteCount} ${voteCount === 1 ? "vote" : "votes"})`
             : "No votes yet"}
         </div>
       </div>

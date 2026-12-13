@@ -12,36 +12,30 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useVotes } from "../lib/useVotes";
 import LookCard from "./LookCard";
-import { useLookApprovals } from "../lib/useLookApprovals";
-import { getLookApprovalStats, getLookGroupRanks } from "../lib/lookApprovalStats";
+import { compareLookApproval, ordinal } from "../lib/exactStats.mjs";
+import { getLookApprovalStats, personalDetailRank } from "../lib/lookApprovalStats";
 
 export default function CategoryPage({
   initialLooks,
   categoryName,
-  initialPublicRank,
-  totalCategories: initialTotalCategories,
-  allLooksData,
-  allVotesData,
+  publicRank,
+  groupLookIds,
+  groupId,
   franchiseSlug,
   seasonNumber,
 }) {
-  const { user, votes, submitVote } = useVotes();
-  const { looks, handleVote } = useLookApprovals(initialLooks, submitVote);
+  const { user, votes, confirmedVotes, voteLoadError, submitVote: handleVote } = useVotes();
+  const looks = initialLooks;
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const sortBtnRef = useRef(null);
   const sortMenuRef = useRef(null);
 
-  const { publicApproval, publicVoteCount, userApproval, userVoteCount } = getLookApprovalStats(looks, votes);
-  const groupId = initialLooks[0]?.category_id;
-  const userId = user?.userId;
-  const { publicRank, userRank, totalGroups: totalCategories } = useMemo(() => {
-    if (!groupId || !allLooksData || !allVotesData) {
-      return { publicRank: groupId ? initialPublicRank : null, userRank: null, totalGroups: initialTotalCategories };
-    }
-    return getLookGroupRanks(allLooksData, allVotesData, "category_id", groupId, userId);
-  }, [allLooksData, allVotesData, groupId, userId, initialPublicRank, initialTotalCategories]);
+  const { publicApproval, publicVoteCount, userApproval, userVoteCount } = getLookApprovalStats(looks, confirmedVotes);
+  const totalCategories = Object.keys(groupLookIds).length;
+  const userRank = useMemo(() => personalDetailRank(groupLookIds, groupId, confirmedVotes),
+    [groupLookIds, groupId, confirmedVotes]);
 
   useEffect(() => {
     function handleResize() {
@@ -91,10 +85,8 @@ export default function CategoryPage({
 
     if (sortOption === "approval") {
       looksCopy.sort((a, b) => {
-        const approvalDiff = (b.overallApproval || 0) - (a.overallApproval || 0);
+        const approvalDiff = compareLookApproval(a, b);
         if (approvalDiff !== 0) return approvalDiff;
-        const voteCountDiff = (b.overallVoteCount || 0) - (a.overallVoteCount || 0);
-        if (voteCountDiff !== 0) return voteCountDiff;
         const seqDiff = lookSeq(a) - lookSeq(b);
         if (seqDiff !== 0) return seqDiff;
         const nameCmp = appearanceName(a).localeCompare(appearanceName(b));
@@ -126,13 +118,13 @@ export default function CategoryPage({
         <div style={mergeStyles(styles.approvalHeaderContainer, isMobile ? mobileApprovalHeaderStyle : {})}>
           <div style={mergeStyles(styles.queenStatCol, isMobile ? styles.queenStatColMobile : {})}>
             <div style={styles.statLabel}>Public Approval</div>
-            <div style={styles.statValue}>{publicApproval !== null ? `${publicApproval.toFixed(1)}%` : "—"}</div>
-            {publicRank && totalCategories > 0 && <div style={styles.statRank}>{publicRank}{publicRank === 1 ? "st" : publicRank === 2 ? "nd" : publicRank === 3 ? "rd" : "th"} of {totalCategories} categories ({publicVoteCount} {publicVoteCount === 1 ? "vote" : "votes"})</div>}
+            <div style={styles.statValue}>{publicApproval !== null ? `${publicApproval}%` : "—"}</div>
+            {publicRank && totalCategories > 0 && <div style={styles.statRank}>{ordinal(publicRank)} of {totalCategories} categories ({publicVoteCount} {publicVoteCount === 1 ? "vote" : "votes"})</div>}
           </div>
           <div style={mergeStyles(styles.queenStatCol, isMobile ? styles.queenStatColMobile : {})}>
             <div style={styles.statLabel}>{user ? `${user.username}'s Approval` : "Your Approval"}</div>
-            <div style={styles.statValue}>{userApproval !== null ? `${userApproval.toFixed(1)}%` : "—"}</div>
-            {userRank !== null && userVoteCount > 0 && totalCategories > 0 && <div style={styles.statRank}>{userRank}{userRank === 1 ? "st" : userRank === 2 ? "nd" : userRank === 3 ? "rd" : "th"} of {totalCategories} categories ({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>}
+            <div style={styles.statValue}>{voteLoadError ? "Unavailable" : userApproval !== null ? `${userApproval}%` : "—"}</div>
+            {userRank !== null && userVoteCount > 0 && totalCategories > 0 && <div style={styles.statRank}>{ordinal(userRank)} of {totalCategories} categories ({userVoteCount} {userVoteCount === 1 ? "vote" : "votes"})</div>}
           </div>
         </div>
         <p style={styles.subtitle}>
@@ -179,6 +171,7 @@ export default function CategoryPage({
                 key={look.id}
                 look={look}
                 userVote={votes[look.id] || null}
+                voteStatus={voteLoadError ? "Your vote could not be loaded." : !confirmedVotes ? "Loading your votes…" : null}
                 onVote={handleVote}
                 headerMode="category"
                 priority={index === 0}

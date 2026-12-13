@@ -1,4 +1,4 @@
-import { authRequest, readSessionToken, saveVote, unavailable } from "../../lib/server/auth";
+import { authRequest, matchesVoteAccount, readSessionToken, saveVote, unavailable } from "../../lib/server/auth";
 
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 
@@ -16,6 +16,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (!await matchesVoteAccount(req, res, token)) return;
     const saved = await saveVote(token, lookId, vote);
     if (!saved) return res.status(401).json({ success: false, error: "Sign in to vote." });
     return res.status(200).json({ success: true, vote: saved });

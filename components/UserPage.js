@@ -1,3 +1,4 @@
+import { displayPercent } from "../lib/exactStats.mjs";
 /**
  * components/UserPage.js
  *
@@ -171,7 +172,7 @@ export default function UserPage({
                       <td style={mergeStyles(styles.approvalCol, mobileTableStyles.approvalCol)}>
                         {q.approvalPct != null ? (
                           <span style={mergeStyles(styles.approvalBadge, mobileTableStyles.approvalBadge)}>
-                            {q.approvalPct.toFixed(1)}%
+                            {displayPercent(q.toots, q.totalVotes)}%
                           </span>
                         ) : (
                           <span style={styles.approvalLabel}>no votes yet</span>
@@ -240,7 +241,7 @@ export default function UserPage({
                       <td style={mergeStyles(styles.approvalCol, mobileTableStyles.approvalCol)}>
                         {c.approvalPct != null ? (
                           <span style={mergeStyles(styles.approvalBadge, mobileTableStyles.approvalBadge)}>
-                            {c.approvalPct.toFixed(1)}%
+                            {displayPercent(c.toots, c.totalVotes)}%
                           </span>
                         ) : (
                           <span style={styles.approvalLabel}>no votes yet</span>

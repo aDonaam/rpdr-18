@@ -22,7 +22,7 @@ test("overall alignment weights each vote comparison, and the two eligibility ru
   );
 
   assert.deepEqual(result.overall, {
-    percentage: (13 / 22) * 100,
+    agreements: 13, percentage: (13 / 22) * 100,
     comparisons: 22,
     ranking: { rank: 2, direction: "least", eligible: 4, tied: false },
   });
@@ -39,11 +39,11 @@ test("insufficient, unavailable, and zero alignment are distinct", async () => {
 
   const ten = recordsFor("Subject", Array(10).fill("TOOT"));
   assert.deepEqual(await calculate("Subject", ten), {
-    overall: { percentage: null, comparisons: 0, ranking: null }, pairs: [],
+    overall: { agreements: 0, percentage: null, comparisons: 0, ranking: null }, pairs: [],
   });
   assert.deepEqual(await calculate("Subject", ten, recordsFor("Short", ["BOOT"])), {
     overall: {
-      percentage: 0, comparisons: 1,
+      agreements: 0, percentage: 0, comparisons: 1,
       ranking: { rank: 1, direction: "most", eligible: 1, tied: false },
     },
     pairs: [],

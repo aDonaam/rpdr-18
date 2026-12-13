@@ -1,3 +1,4 @@
+import { displayPercent } from "../lib/exactStats.mjs";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
@@ -35,7 +36,7 @@ function AlignmentRow({ row, franchiseSlug, seasonNumber }) {
             : row.rank}
         </span>
       </td>
-      <td><span className={styles.percentage}>{row.percentage.toFixed(1)}%</span></td>
+      <td><span className={styles.percentage}>{displayPercent(row.agreements, row.sharedLooks)}%</span></td>
       <th scope="row">
         <Link href={seasonUserRoute(franchiseSlug, seasonNumber, row.username)} className={styles.username}>{row.username}</Link>
       </th>
@@ -74,7 +75,7 @@ function AlignmentLeaderboard({ rows, franchiseSlug, seasonNumber }) {
   const restoreFocus = useRef(false);
   const middleId = useId();
   const { top, middle, bottom } = splitAlignmentRows(rows);
-  const renderRow = (row) => <AlignmentRow key={row.userId} row={row} franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} />;
+  const renderRow = (row) => <AlignmentRow key={row.username} row={row} franchiseSlug={franchiseSlug} seasonNumber={seasonNumber} />;
   useLayoutEffect(() => {
     if (!restoreFocus.current) return;
     restoreFocus.current = false;
@@ -141,7 +142,7 @@ export default function CommunityAlignment({ alignment, username, isMobile, fran
       {alignment.overall && (
         <>
           <LeaderboardHeaderBand title={`${possessive} Overall Alignment`} />
-          <OverallStats percentage={alignment.overall.percentage} count={alignment.overall.comparisons}
+          <OverallStats numerator={alignment.overall.agreements} count={alignment.overall.comparisons}
             countLabel={alignment.overall.comparisons === 1 ? "total comparison" : "total comparisons"}
             ranking={rankingText(username, alignment.overall.ranking)} />
         </>

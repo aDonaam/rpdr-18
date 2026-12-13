@@ -51,7 +51,7 @@ export default function Layout({ children, seasonNav }) {
 
   return (
     <div style={pageStyle}>
-      {showNavBar && <NavBar seasonNav={seasonNav} />}
+      {showNavBar && <NavBar key={`${seasonNav.franchiseSlug}/${seasonNav.seasonNumber}`} seasonNav={seasonNav} />}
       <main style={showNavBar ? (isMobile ? { ...styles.main, ...styles.mainMobile } : styles.main) : styles.mainNoNav}>
         {children}
       </main>

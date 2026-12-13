@@ -1,3 +1,4 @@
+import { displayPercent } from "../lib/exactStats.mjs";
 import RunwayCarousel from "./RunwayCarousel";
 import LeaderboardHeaderBand from "./LeaderboardHeaderBand";
 import { usernamePossessive } from "../lib/username";
@@ -29,7 +30,7 @@ export default function FeaturedLooks({ selection, franchiseSlug, seasonNumber, 
       seasonNumber,
       ...(personal ? { personalNote: look.personalNote, noteAuthor: username } : {
         label: `Public rank: #${look.rank}${look.tied ? ` (${rankCounts.get(look.rank)}-way tie)` : ""}`,
-        details: `Public approval: ${look.percentage.toFixed(1)}% (${look.total.toLocaleString("en-US")} votes)`,
+        details: `Public approval: ${displayPercent(look.toots, look.total)}% (${look.total.toLocaleString("en-US")} votes)`,
       }),
     };
   });
