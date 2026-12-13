@@ -24,7 +24,7 @@ export default function CategoryPage({
   franchiseSlug,
   seasonNumber,
 }) {
-  const { user, votes, confirmedVotes, voteLoadError, submitVote: handleVote } = useVotes();
+  const { user, votes, ownership, confirmedVotes, voteLoadError, submitVote: handleVote } = useVotes();
   const looks = initialLooks;
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
@@ -168,7 +168,7 @@ export default function CategoryPage({
         <div style={styles.cardGrid}>
             {getSortedLooks().map((look, index) => (
               <LookCard
-                key={look.id}
+                key={`${ownership}/${look.id}`}
                 look={look}
                 userVote={votes[look.id] || null}
                 voteStatus={voteLoadError ? "Your vote could not be loaded." : !confirmedVotes ? "Loading your votes…" : null}

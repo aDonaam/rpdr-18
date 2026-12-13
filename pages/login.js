@@ -1,33 +1,27 @@
 // pages/login.js
 import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
 import Link from "next/link";
 import { sessionRequest, useSession } from "../lib/session";
 
 export default function LoginPage() {
-  const { acceptUser } = useSession();
+  const router = useRouter();
+  const { beginSessionChange, user, ownership } = useSession();
   const [submitting, setSubmitting] = useState(false);
   const [retryAfter, setRetryAfter] = useState(0);
 
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(null);
   const [pin, setPin] = useState("");
+  const [formOwner, setFormOwner] = useState(ownership);
+  if (formOwner !== ownership) {
+    setFormOwner(ownership);
+    setPin("");
+    if (!submitting) setUsername(null);
+  }
   const [error, setError] = useState("");
   const [info, setInfo] = useState(
     "Logging in will route you to the domain hub page."
   );
-
-  // If user already saved, pre-fill username
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const saved = localStorage.getItem("rr_user");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed?.username) setUsername(parsed.username);
-      } catch {
-        // ignore bad JSON
-      }
-    }
-  }, []);
 
   useEffect(() => {
     if (retryAfter <= 0) return;
@@ -41,19 +35,22 @@ export default function LoginPage() {
     setSubmitting(true);
     setError("");
     setInfo("Logging in...");
+    const { finish, signal } = beginSessionChange("login");
     try {
-      const response = await sessionRequest("/api/rr-login", { username, pin });
+      const response = await sessionRequest("/api/rr-login", { username: username ?? user?.username ?? "", pin }, undefined, signal);
       const data = await response.json();
+      if (signal.aborted) return;
       if (response.ok && data.success) {
-        acceptUser({ username: data.username, userId: data.userId });
-        window.location.replace("/");
+        if (finish({ username: data.username, userId: data.userId })) await router.replace("/");
         return;
       }
       if (response.status === 429) setRetryAfter(data.retryAfter || 1);
       setError(data.error || "Unable to sign in. Please try again.");
     } catch {
-      setError("Unable to sign in. Please try again.");
+      if (!signal.aborted) setError("Unable to sign in. Please try again.");
     } finally {
+      if (signal.aborted) setUsername(null);
+      finish();
       setSubmitting(false);
       setInfo("Logging in will route you to the domain hub page.");
     }
@@ -185,7 +182,7 @@ export default function LoginPage() {
             <input
               className="donaam-login-input"
               style={inputStyle}
-              value={username}
+              value={username ?? user?.username ?? ""}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="off"
             />

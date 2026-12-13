@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { getFeaturedLookCatalog } from "../lib/featuredLooks";
-import { sessionRequest } from "../lib/session";
+import { sessionRequest, useSession } from "../lib/session";
 import { useSlotDrag } from "../lib/useSlotDrag";
 import PreviewImage from "./PreviewImage";
 import styles from "../styles/FeaturedLooksEditor.module.css";
@@ -39,6 +39,7 @@ function LookLabel({ look, layout = "catalog" }) {
 }
 
 export default function FeaturedLooksEditor({ profileUserId, seasonId, onClose, onSave }) {
+  const { ownershipChanged, isCurrent } = useSession();
   const dialog = useRef(null);
   const saving = useRef(false);
   const [catalog, setCatalog] = useState([]);
@@ -127,13 +128,19 @@ export default function FeaturedLooksEditor({ profileUserId, seasonId, onClose, 
 
   async function save(event) {
     event.preventDefault();
-    if (!dirty || saving.current) return;
+    if (!isCurrent() || !dirty || saving.current) return;
     saving.current = true;
     setIsSaving(true);
     setSaveError("");
     try {
-      const response = await sessionRequest(api, { season_id: seasonId, selections: toPayload(draft) });
+      const response = await sessionRequest(api, { season_id: seasonId, selections: toPayload(draft) }, profileUserId);
+      if (!isCurrent() || !dialog.current) return;
+      if ([401, 409].includes(response.status)) {
+        ownershipChanged();
+        return;
+      }
       const result = await response.json();
+      if (!isCurrent() || !dialog.current) return;
       if (!response.ok || !result.success) {
         setSaveError(result.error || "Could not save your featured looks. Please try again.");
         return;

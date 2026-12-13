@@ -188,7 +188,7 @@ export default function NavBar({ seasonNav }) {
 
         {/* User Section */}
         <div style={isMobile ? { ...styles.userSection, ...styles.userSectionMobile } : styles.userSection}>
-          {user ? (
+          {user === undefined ? null : user ? (
             <>
               <Link
                 href={userHref(user.username)}

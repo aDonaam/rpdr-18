@@ -31,7 +31,7 @@ import { getSeasonPageProps } from "../../../../lib/seasonPageProps";
  * Displays all looks for a season with chronological/approval sorting and voting.
  */
 function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "", seasonNumber = null }) {
-  const { user, votes, confirmedVotes, voteLoadError, submitVote: handleVote } = useVotes();
+  const { user, votes, ownership, confirmedVotes, voteLoadError, submitVote: handleVote } = useVotes();
   const looks = initialLooks;
   const [isMobile, setIsMobile] = useState(false);
   const [sortOption, setSortOption] = useState("chronological");
@@ -167,7 +167,7 @@ function LooksPage({ initialLooks, categorySequenceMap = {}, franchiseSlug = "",
         <div style={styles.cardGrid}>
           {getSortedLooks().map((look, index) => (
             <LookCard
-              key={look.id}
+              key={`${ownership}/${look.id}`}
               look={look}
               priority={index === 0}
               userVote={votes[look.id] || null}

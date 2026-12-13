@@ -5,7 +5,7 @@ import FeaturedLooksEditor from "./FeaturedLooksEditor";
 import styles from "../styles/FeaturedLooksEditor.module.css";
 
 export default function PersonalFeaturedLooks({ selection, franchiseSlug, seasonNumber, username, profileUserId, seasonId }) {
-  const { user } = useSession();
+  const { user, ownership } = useSession();
   const canEdit = Boolean(profileUserId && user?.userId === profileUserId);
   const [saved, setSaved] = useState(null);
 
@@ -16,7 +16,7 @@ export default function PersonalFeaturedLooks({ selection, franchiseSlug, season
       seasonNumber={seasonNumber}
       username={username}
       action={canEdit && (
-        <EditFeaturedLooks profileUserId={profileUserId} seasonId={seasonId}
+        <EditFeaturedLooks key={ownership} profileUserId={profileUserId} seasonId={seasonId}
           onSave={(items) => setSaved({ initial: selection, selection: { items } })} />
       )}
     />

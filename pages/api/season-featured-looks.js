@@ -1,4 +1,4 @@
-import { authRequest, readSessionToken, saveSeasonFeaturedLooks, unavailable } from "../../lib/server/auth";
+import { authRequest, matchesVoteAccount, readSessionToken, saveSeasonFeaturedLooks, unavailable } from "../../lib/server/auth";
 import { readSeasonFeaturedLooks } from "../../lib/server/featuredLooks";
 
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
@@ -34,6 +34,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ success: false, error: "Choose a season and up to five looks." });
   }
   try {
+    if (!isUuid(req.headers["x-rr-account"])) {
+      return res.status(409).json({ success: false, error: "Reopen the editor to confirm your account." });
+    }
+    if (!await matchesVoteAccount(req, res, token)) return;
     const saved = await saveSeasonFeaturedLooks(token, season_id, selections);
     if (saved === null) return res.status(401).json({ success: false, error: "Sign in to save featured looks." });
     return res.status(200).json({ success: true, selections: saved });

@@ -1,32 +1,22 @@
-import { useState } from "react";
 import { sessionRequest, useSession } from "../lib/session";
 
 export default function LogoutButton({ style }) {
-  const { acceptUser } = useSession();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
+  const { beginSessionChange } = useSession();
 
   async function signOut() {
-    setPending(true);
-    setError(false);
+    const { finish, signal } = beginSessionChange("logout");
     try {
-      const response = await sessionRequest("/api/rr-logout");
-      if (!response.ok) throw new Error("Logout failed");
-      acceptUser(null);
+      const response = await sessionRequest("/api/rr-logout", {}, undefined, signal);
+      finish(response.ok ? null : undefined);
     } catch {
-      setError(true);
-    } finally {
-      setPending(false);
+      finish();
     }
   }
 
   return (
-    <>
-      <button type="button" disabled={pending} onClick={signOut}
-        style={{ background: "none", border: 0, padding: 0, font: "inherit", cursor: "pointer", ...style }}>
-        Log out
-      </button>
-      {error && <span role="alert">Unable to log out. Please try again.</span>}
-    </>
+    <button type="button" onClick={signOut}
+      style={{ background: "none", border: 0, padding: 0, font: "inherit", cursor: "pointer", ...style }}>
+      Log out
+    </button>
   );
 }
