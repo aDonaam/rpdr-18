@@ -40,10 +40,11 @@ export default function LoginPage() {
       const response = await sessionRequest("/api/rr-login", { username: username ?? user?.username ?? "", pin }, undefined, signal);
       const data = await response.json();
       if (signal.aborted) return;
-      if (response.ok && data.success) {
+      if (response.ok && data.success && data.userId && data.username) {
         if (finish({ username: data.username, userId: data.userId })) await router.replace("/");
         return;
       }
+      if ([400, 401, 403, 429].includes(response.status)) finish(undefined, { rejected: true });
       if (response.status === 429) setRetryAfter(data.retryAfter || 1);
       setError(data.error || "Unable to sign in. Please try again.");
     } catch {

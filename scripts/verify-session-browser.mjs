@@ -43,19 +43,21 @@ await new Promise((resolve, reject) => {
 });
 const browser = await chromium.launch({ executablePath: process.argv[3], headless: true });
 try {
-  const page = await browser.newPage();
+  const context = await browser.newContext();
+  const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   let account = alice, checks = 0, documents = 0, failure = 0;
   let denyVotes = false;
+  let recovery;
   const holds = new Map();
   function hold(path) {
     const started = Promise.withResolvers(), gate = Promise.withResolvers();
     holds.set(path, { started, gate });
     return { started: started.promise, release: gate.resolve };
   }
-  await page.route("**/*", async route => {
+  await page.context().route("**/*", async route => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     if (url.origin !== origin) {
       if (path === "/rest/v1/looks" && req.method() === "GET") {
@@ -74,16 +76,26 @@ try {
     }
     if (path === "/api/rr-session") {
       checks++;
+      if (recovery) {
+        const tab = req.frame().page();
+        const attempt = (recovery.counts.get(tab) || 0) + 1;
+        recovery.counts.set(tab, attempt);
+        if (attempt <= recovery.failures) return route.abort();
+        await recovery.gate?.promise;
+      }
       await new Promise(resolve => setTimeout(resolve, 100));
       if (failure === -1) return route.abort();
       return route.fulfill({ status: failure || (owner ? 200 : 401), json: owner || {} });
     }
     if (path === "/api/rr-login") {
-      account = alice;
-      return route.fulfill({ json: { success: true, ...alice } });
+      if (recovery?.reject) return route.fulfill({ status: 401, json: { success: false } });
+      account = recovery?.target ?? alice;
+      if (recovery?.interrupt) return route.fulfill({ contentType: "application/json", body: '{"success":' });
+      return route.fulfill({ json: { success: true, ...account } });
     }
     if (path === "/api/rr-logout") {
       account = null;
+      if (recovery?.interrupt) return route.abort();
       return route.fulfill({ json: { success: true } });
     }
     if (path === "/api/user-votes" && denyVotes) return route.fulfill({ status: 409, json: {} });
@@ -163,8 +175,103 @@ try {
   await identity(alice);
   console.log("Navigation checks", checks - count);
   assert.equal(checks, count);
-  if (!baseline) await transitions();
+  if (!baseline) {
+    await transitions();
+    await crossTabRecovery();
+  }
   assert.deepEqual(errors, []);
+  async function crossTabRecovery() {
+    account = alice;
+    const peer = await page.context().newPage();
+    peer.setDefaultTimeout(5000);
+    peer.on("pageerror", error => errors.push(error.message));
+    await peer.goto(origin + "/");
+    await peer.locator(".hub-auth-area strong").waitFor();
+    const go = (tab, path) => tab.evaluate(url => window.next.router.push(url), path);
+    const review = peer.locator(".look-card").first();
+    const positive = () => review.getByText(/reviewed this look positively/).waitFor();
+    const empty = () => review.getByText(/have not reviewed/).waitFor();
+    const retry = tab => tab.getByRole("button", { name: "Retry", exact: true });
+    await go(peer, season + "/looks");
+    await positive();
+    await page.goto(origin + "/login");
+    await page.waitForFunction(() => document.querySelector("input").value === "FixtureAlice");
+    for (const tab of [page, peer]) await tab.evaluate(() => {
+      window.signals = [];
+      addEventListener("storage", e => { if (e.key === "rr_user") window.signals.push(e.newValue); });
+    });
+    let notifications = 0;
+    async function login(target, options = {}) {
+      await navigate("/login");
+      await page.getByLabel("Username").fill(target.username);
+      await page.getByLabel("PIN").fill("1234");
+      recovery = { counts: new Map(), target, interrupt: true, ...options };
+      await button("Log in").click();
+    }
+    async function counts(local, remote) {
+      await page.waitForTimeout(250);
+      const signals = await peer.evaluate(() => window.signals);
+      assert.equal(signals.length, ++notifications, "one peer notification per mutation");
+      assert.match(signals.at(-1), /^[a-f0-9-]+$/);
+      assert.deepEqual(await page.evaluate(() => window.signals), []);
+      assert.deepEqual([page, peer].map(tab => recovery.counts.get(tab) || 0), [local, remote]);
+    }
+    await login(bob, { reject: true });
+    await page.waitForTimeout(350);
+    await positive();
+    assert.deepEqual(await peer.evaluate(() => window.signals), []);
+    assert.deepEqual([recovery.counts.get(page), recovery.counts.get(peer) || 0], [1, 0]);
+    await login(bob, { interrupt: false });
+    await empty();
+    await counts(0, 1);
+    await login(alice);
+    await positive();
+    await navigate("/");
+    await identity(alice);
+    await counts(1, 1);
+
+    // A lost login response must hide the old review before either check settles.
+    const gate = Promise.withResolvers();
+    await login(bob, { gate });
+    await review.getByText(/Loading your votes/).waitFor();
+    assert.equal(await peer.locator("header a[href*='/users/']").count(), 0);
+    await counts(1, 1);
+    gate.resolve();
+    await empty();
+    await login(alice, { failures: 1 });
+    await positive();
+    await counts(2, 2);
+    await go(peer, season + "/users/" + alice.username);
+    await peer.getByRole("button", { name: "Edit", exact: true }).click();
+    await peer.locator("dialog [data-selected]").first().click();
+    await navigate("/");
+    recovery = { counts: new Map(), interrupt: true, failures: 2 };
+    await button("Log out").click();
+    await peer.locator("dialog").waitFor({ state: "detached" });
+    for (const tab of [page, peer]) await retry(tab).waitFor();
+    assert.equal(await peer.getByRole("button", { name: "Edit", exact: true }).count(), 0);
+    await counts(2, 2);
+    await page.waitForTimeout(1100);
+    assert.deepEqual([page, peer].map(tab => recovery.counts.get(tab)), [2, 2]);
+    await page.evaluate(() => dispatchEvent(new Event("online")));
+    await retry(peer).click();
+    await anonymous();
+    await peer.locator('header a[href="/login"]').first().waitFor();
+    assert.deepEqual([page, peer].map(tab => recovery.counts.get(tab)), [3, 3]);
+
+    const older = Promise.withResolvers();
+    await login(alice, { gate: older });
+    await counts(1, 1);
+    await login(bob, { interrupt: false });
+    older.resolve();
+    await identity(bob);
+    await peer.locator("header").getByText(bob.username, { exact: true }).waitFor();
+    await counts(0, 1);
+    await go(peer, season + "/looks");
+    await empty();
+    await peer.close();
+    console.log("Two-tab interrupted login/logout, retries, editor isolation and supersession passed");
+  }
   async function transitions() {
     const settle = () => page.waitForTimeout(220);
     const loggedOut = hold("/api/rr-session");

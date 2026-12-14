@@ -57,6 +57,8 @@ try {
   const queen = season + "/queens/jane-don-t";
   const looks = season + "/looks";
   let votes, sessions = 0, reads = 0, writes = 0, lost = false, interrupted = false, gate;
+  let bootstrapOverride, readOverride, otherAccount = false;
+  const other = { userId: id(9000), username: "Other" };
   const errors = [];
   context.on("weberror", e => errors.push(e.error().message));
   await context.route("**/*", async route => {
@@ -65,15 +67,15 @@ try {
     if (path === "/api/rr-session") {
       sessions++;
       const include = req.postDataJSON().includeVotes;
-      const snapshot = include ? { ...votes } : undefined;
+      const snapshot = include ? (bootstrapOverride ?? { ...votes }) : undefined;
       await wait(120);
-      return route.fulfill({ json: { ...user, votes: snapshot } });
+      return route.fulfill({ json: { ...(otherAccount ? other : user), votes: snapshot } });
     }
     if (path === "/api/user-votes") {
       reads++;
       if (interrupted) return route.abort();
-      assert.equal(req.headers()["x-rr-account"], user.userId);
-      const snapshot = { ...votes };
+      assert.equal(req.headers()["x-rr-account"], otherAccount ? other.userId : user.userId);
+      const snapshot = readOverride ?? { ...votes };
       const current = gate;
       gate = undefined;
       current?.started.resolve();
@@ -163,11 +165,83 @@ try {
       await reviewed(page, false);
       console.log(path, "click to pending DOM (ms)", feedback.ms);
     }
+    await malformedSnapshots();
     const suite = spawn(process.execPath, ["scripts/verify-vote-browser.mjs", process.argv[2] || "",
       process.argv[3] || "", origin], { windowsHide: true, stdio: "inherit" });
     assert.equal((await once(suite, "exit"))[0], 0);
   }
   assert.deepEqual(errors, []);
+  async function malformedSnapshots() {
+    const mixed = { [id(0)]: "BOOT", [id(14)]: 42 };
+    const retry = page.getByRole("button", { name: "Retry", exact: true });
+    const unavailable = () => page.getByText("Unavailable", { exact: true }).first().waitFor();
+    const holdRead = () => (gate = { started: Promise.withResolvers(), release: Promise.withResolvers() });
+    const invalidate = () => page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "rr_votes" })));
+    const before = [sessions, reads];
+    votes = { [id(0)]: " toot " };
+    bootstrapOverride = mixed;
+    await page.goto(origin + category);
+    await reviewed(page, true);
+    assert.deepEqual([sessions - before[0], reads - before[1]], [1, 1]);
+
+    readOverride = mixed;
+    await page.goto(origin + category);
+    await unavailable();
+    await page.getByText("Fixture's Approval", { exact: true }).waitFor();
+    await card(page).getByText("Your vote could not be loaded.").waitFor();
+    assert.equal(await page.getByText(/You have not reviewed|You reviewed this look/).count(), 0);
+    const personal = page.getByText("Fixture's Approval", { exact: true }).locator("..");
+    assert.equal(await personal.getByText(/of .* categories/).count(), 0);
+    await retry.click();
+    await wait(600);
+    assert.deepEqual([sessions - before[0], reads - before[1]], [2, 3]);
+    await unavailable();
+    readOverride = undefined;
+    await retry.click();
+    await reviewed(page, true);
+
+    // The stale mixed map must not replace the last confirmed card or publish ranks.
+    readOverride = mixed;
+    await invalidate();
+    await unavailable();
+    await reviewed(page, true);
+    await page.getByText(/last confirmed/i).waitFor();
+    assert.equal(await personal.getByText(/of .* categories/).count(), 0);
+    readOverride = { [id(0)]: "TOOT", [id(14)]: "invalid" };
+    const held = holdRead();
+    await retry.click();
+    await waitForRead(held);
+    await click(page, "BOOT");
+    await page.waitForFunction(() => !document.querySelector(".look-card__vote-button").disabled);
+    held.release.resolve();
+    await wait(350);
+    await unavailable();
+    await reviewed(page, false);
+    readOverride = undefined;
+    await retry.click();
+    await retry.waitFor({ state: "hidden" });
+    await reviewed(page, false);
+
+    readOverride = mixed;
+    await invalidate();
+    await unavailable();
+    readOverride = { [id(0)]: "TOOT" };
+    const previous = holdRead();
+    await retry.click();
+    await waitForRead(previous);
+    otherAccount = true;
+    readOverride = {};
+    await page.evaluate(() => dispatchEvent(new StorageEvent("storage", { key: "rr_user" })));
+    await page.getByText("Other's Approval", { exact: true }).waitFor();
+    previous.release.resolve();
+    await wait(350);
+    await card(page).getByText("You have not reviewed this look.").waitFor();
+    assert.equal(await retry.count(), 0);
+    console.log("Malformed bootstrap, bounded retries, last confirmed votes, delayed reads and owner isolation passed");
+  }
+  function waitForRead(pending) {
+    return Promise.race([pending.started.promise, wait(5000, null, { ref: false }).then(() => { throw Error("Read never started"); })]);
+  }
   async function synchronization() {
     const peer = await context.newPage();
     await peer.goto(origin + category);
@@ -186,7 +260,7 @@ try {
     await page.evaluate(() => {
       for (let i = 0; i < 5; i++) localStorage.setItem("rr_votes", crypto.randomUUID());
     });
-    await Promise.race([pending.started.promise, wait(5000, null, { ref: false }).then(() => { throw Error("Read never started"); })]);
+    await waitForRead(pending);
     await click(peer, "BOOT");
     await reviewed(page, false);
     pending.release.resolve();

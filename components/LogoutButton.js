@@ -7,7 +7,7 @@ export default function LogoutButton({ style }) {
     const { finish, signal } = beginSessionChange("logout");
     try {
       const response = await sessionRequest("/api/rr-logout", {}, undefined, signal);
-      finish(response.ok ? null : undefined);
+      finish(response.ok && (await response.json()).success === true ? null : undefined);
     } catch {
       finish();
     }

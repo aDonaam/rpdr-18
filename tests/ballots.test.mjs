@@ -2,6 +2,31 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { votingPath } from "../lib/voteRoutes.mjs";
+import { normalizeBallot } from "../lib/ballotSnapshot.mjs";
+
+const first = "50000000-0000-4000-8000-00000000000a";
+const second = "50000000-0000-4000-8000-00000000000b";
+
+test("empty and populated UUID dictionaries retain the established vote normalization", () => {
+  assert.deepEqual(normalizeBallot({}), {});
+  assert.deepEqual(normalizeBallot({ [first]: " tOoT ", [second.toUpperCase()]: "\tboot\n" }),
+    { [first]: "TOOT", [second]: "BOOT" });
+});
+
+test("missing or invalid ballot containers never imply empty participation", () => {
+  for (const snapshot of [undefined, null, "", "TOOT", false, 0, [], ["TOOT"]]) {
+    assert.equal(normalizeBallot(snapshot), null);
+  }
+});
+
+test("one invalid entry rejects the entire snapshot, including conflicting UUID aliases", () => {
+  for (const raw of [null, 0, true, [], {}, "", "unknown"]) {
+    assert.equal(normalizeBallot({ [first]: raw }), null);
+    assert.equal(normalizeBallot({ [first]: "BOOT", [second]: raw }), null);
+  }
+  assert.equal(normalizeBallot({ invalid: "TOOT" }), null);
+  assert.equal(normalizeBallot({ [first]: "TOOT", [first.toUpperCase()]: "BOOT" }), null);
+});
 
 test("only individual category, individual queen and All Looks routes consume ballots", () => {
   const season = "/drag-race/us-all-stars/10";
