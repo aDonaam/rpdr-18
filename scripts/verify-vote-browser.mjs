@@ -1,12 +1,13 @@
 // Run against a local Next dev server. All account and voting endpoints are fixtures.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
-const { chromium } = await import(process.env.RR_PLAYWRIGHT_PATH
-  ? pathToFileURL(process.env.RR_PLAYWRIGHT_PATH).href : "playwright-core");
-const browser = await chromium.launch({ executablePath: process.env.RR_CHROME_PATH, headless: true });
+const runner = process.argv[2] || process.env.RR_PLAYWRIGHT_PATH;
+const { chromium } = await import(runner ? pathToFileURL(runner).href : "playwright-core");
+const browser = await chromium.launch({ executablePath: process.argv[3] || process.env.RR_CHROME_PATH, headless: true });
 const page = await browser.newPage();
 try {
-  const origin = "http://localhost:3000";
+  const origin = process.argv[4] || "http://localhost:3000";
+  assert.match(origin, /^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
   const path = "/drag-race/us/18/queens/jane-don-t";
   const users = ["10000000-0000-4000-8000-000000000001","10000000-0000-4000-8000-000000000002"];
   let account = 0, fixture, savedId, failure = false, hold, started, refreshes = 0;
