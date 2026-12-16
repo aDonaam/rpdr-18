@@ -1,46 +1,25 @@
 import React, { useEffect } from "react";
-import { useRouter } from "next/router";
+import Router from "next/router";
 import Layout from "../components/Layout";
 import { SessionProvider } from "../lib/session";
 import { VotesProvider } from "../lib/useVotes";
 import { oswald } from "../lib/fonts";
 import "../styles/globals.css";
 
-const scrollToTop = () => {
-  // Ensure scroll happens immediately
-  window.scrollTo(0, 0);
-  document.documentElement.scrollTop = 0;
-  document.body.scrollTop = 0;
-  
-  // Also ensure it happens after a brief delay to override any restoration
-  setTimeout(() => {
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-  }, 0);
-};
-
 export default function App({ Component, pageProps }) {
-  const router = useRouter();
-
   useEffect(() => {
-    // Scroll to top when route change completes and new page loads
-    let previous = router.asPath;
+    let previousPath = window.location.pathname;
     const handleRouteChangeComplete = (url) => {
-      if (previous === url) return;
-      previous = url;
-      // Use requestAnimationFrame to ensure the DOM has updated before scrolling
-      requestAnimationFrame(() => {
-        scrollToTop();
-      });
+      const { pathname, hash } = new URL(url, window.location.href);
+      if (previousPath === pathname) return;
+      previousPath = pathname;
+      // Next handles explicit anchors. Same-page data refreshes keep their scroll.
+      if (!hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     };
 
-    router.events.on("routeChangeComplete", handleRouteChangeComplete);
-
-    return () => {
-      router.events.off("routeChangeComplete", handleRouteChangeComplete);
-    };
-  }, [router]);
+    Router.events.on("routeChangeComplete", handleRouteChangeComplete);
+    return () => Router.events.off("routeChangeComplete", handleRouteChangeComplete);
+  }, []);
 
   return (
     <div className={oswald.className}>

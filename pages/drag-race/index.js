@@ -8,16 +8,12 @@
  * does not render here - this page sits above any single season.
  */
 
-import { useSession } from "../../lib/session";
 import Link from "next/link";
-import LogoutButton from "../../components/LogoutButton";
+import HubAuth from "../../components/HubAuth";
 import { getAvailableSeasons } from "../../lib/dragRaceProjectData";
 import { seasonRoute } from "../../lib/routeHelpers";
 
 export default function DragRaceProjectHome({ seasons }) {
-  const { user } = useSession();
-  const username = user?.username;
-
   return (
     <div style={styles.page}>
       <main style={styles.content}>
@@ -25,22 +21,7 @@ export default function DragRaceProjectHome({ seasons }) {
           DRAG RACE FASHION REVIEW
         </h1>
 
-        <div className="hub-auth-area" style={styles.authArea}>
-          {user !== undefined &&
-            (username ? (
-              <div style={styles.loggedInGroup}>
-                <span style={styles.loggedInText}>
-                  Logged in as: <strong>{username}</strong>
-                </span>
-
-                <LogoutButton style={styles.button} />
-              </div>
-            ) : (
-              <Link href="/login" style={styles.button}>
-                Log in
-              </Link>
-            ))}
-        </div>
+        <HubAuth buttonStyle={styles.button} />
 
         <div style={styles.hubArea}>
           <Link href="/" style={styles.button}>
@@ -116,26 +97,6 @@ const styles = {
     marginTop: "24px",
     display: "flex",
     justifyContent: "center",
-  },
-
-  authArea: {
-    minHeight: "44px",
-    marginTop: "24px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  loggedInGroup: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "14px",
-    flexWrap: "wrap",
-  },
-
-  loggedInText: {
-    fontSize: "24px",
   },
 
   button: {

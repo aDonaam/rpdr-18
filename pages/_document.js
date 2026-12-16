@@ -4,6 +4,7 @@ import { Html, Head, Main, NextScript } from "next/document";
 // Start the cookie check before hydration, including on the static domain hub.
 // A cross-tab switch before React takes over invalidates this response.
 const bootstrap = `
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   (() => {
     const includeVotes = ${votingPath}.test(location.pathname);
     let voteRevision;

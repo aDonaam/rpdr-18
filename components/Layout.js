@@ -71,7 +71,7 @@ const styles = {
     minHeight: "100vh",
     width: "100%",
     margin: 0,
-    overflowX: "hidden",
+    overflowX: "clip",
   },
   // Non-season pages (donaam.app root, /drag-race project pages, login/admin)
   // supply their own backgrounds; the shared wrapper stays neutral for them.
@@ -79,7 +79,7 @@ const styles = {
     minHeight: "100vh",
     width: "100%",
     margin: 0,
-    overflowX: "hidden",
+    overflowX: "clip",
   },
   main: {
     paddingTop: "100px", // Desktop: 70px navbar (fixed height) + 12px top margin + 18px gap

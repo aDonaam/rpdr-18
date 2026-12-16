@@ -8,15 +8,11 @@
  * so the Drag Race season navbar does not render here.
  */
 
-import { useSession } from "../lib/session";
 import Link from "next/link";
-import LogoutButton from "../components/LogoutButton";
+import HubAuth from "../components/HubAuth";
 import { dragRaceHomeRoute } from "../lib/routeHelpers";
 
 export default function DonaamHome() {
-  const { user } = useSession();
-  const username = user?.username;
-
   return (
     <div style={styles.page}>
       <main style={styles.content}>
@@ -24,22 +20,7 @@ export default function DonaamHome() {
           DONAAM.APP DOMAIN HUB
         </h1>
 
-        <div className="hub-auth-area" style={styles.authArea}>
-          {user !== undefined &&
-            (username ? (
-              <div style={styles.loggedInGroup}>
-                <span style={styles.loggedInText}>
-                  Logged in as: <strong>{username}</strong>
-                </span>
-
-                <LogoutButton style={styles.button} />
-              </div>
-            ) : (
-              <Link href="/login" style={styles.button}>
-                Log in
-              </Link>
-            ))}
-        </div>
+        <HubAuth buttonStyle={styles.button} />
 
         <section style={styles.projects}>
           <h2 style={styles.sectionHeading}>Projects</h2>
@@ -81,26 +62,6 @@ const styles = {
     lineHeight: 1,
     fontWeight: 800,
     letterSpacing: "0.04em",
-  },
-
-  authArea: {
-    minHeight: "44px",
-    marginTop: "24px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  loggedInGroup: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "14px",
-    flexWrap: "wrap",
-  },
-
-  loggedInText: {
-    fontSize: "24px",
   },
 
   button: {

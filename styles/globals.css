@@ -30,7 +30,8 @@ body {
   /* off black */
   color: #e7e7e7;
   /* neutral default text; season pages set their own via --theme-ground-text-primary */
-  overflow-x: hidden;
+  /* Clip horizontal overflow without creating a separate body scroller. */
+  overflow-x: clip;
 }
 
 /* Next.js root */

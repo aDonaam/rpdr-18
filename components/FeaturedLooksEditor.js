@@ -159,8 +159,8 @@ export default function FeaturedLooksEditor({ profileUserId, seasonId, onClose, 
       ref={dialog}
       className={styles.dialog}
       aria-labelledby="featured-editor-title"
-      onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}
-      onCancel={(event) => { event.preventDefault(); dismiss(); }}
+      closedby="none"
+      onCancel={(event) => event.preventDefault()}
     >
       <form className={styles.form} onSubmit={save}>
         <header className={styles.header}>

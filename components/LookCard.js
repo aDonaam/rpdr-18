@@ -7,65 +7,70 @@ import { seasonQueenRoute, seasonCategoryRoute } from "../lib/routeHelpers";
 import PreviewImage from "./PreviewImage";
 
 const QUEEN_NAME_FONT_SIZE = 19;
-const QUEEN_NAME_MIN_FONT_SIZE = 13;
+const QUEEN_NAME_MIN_FONT_SIZE = QUEEN_NAME_FONT_SIZE * 0.85;
+const nameMeasurements = new Map();
+let nameObserver;
+
+function fitQueenNames(entries) {
+  const changed = new Set();
+  for (const { target, contentRect } of entries) {
+    const measurement = nameMeasurements.get(target);
+    if (!measurement) continue;
+    const dimension = target === measurement.row ? "availableWidth" : "nameWidth";
+    if (measurement[dimension] === contentRect.width) continue;
+    measurement[dimension] = contentRect.width;
+    changed.add(measurement);
+  }
+
+  // Both the font size and letter spacing scale together. The probe stays at
+  // the normal size and reports changes when the rendered font swaps in.
+  for (const { row, availableWidth, nameWidth } of changed) {
+    if (!availableWidth || !nameWidth || availableWidth >= nameWidth) {
+      row.style.removeProperty("--queen-name-size");
+      continue;
+    }
+    const scaled = QUEEN_NAME_FONT_SIZE * availableWidth / nameWidth;
+    const size = Math.max(QUEEN_NAME_MIN_FONT_SIZE, Math.floor(scaled * 100) / 100);
+    row.style.setProperty("--queen-name-size", `${size}px`);
+  }
+}
 
 function ShrinkToFitName({ children, onClick }) {
-  const nameRef = useRef(null);
+  const rowRef = useRef(null);
+  const probeRef = useRef(null);
 
   useLayoutEffect(() => {
-    const fitName = () => {
-      const element = nameRef.current;
-      if (!element) return;
-
-      element.style.fontSize = `${QUEEN_NAME_FONT_SIZE}px`;
-      if (element.scrollWidth <= element.clientWidth) return;
-
-      let smallestFit = QUEEN_NAME_MIN_FONT_SIZE;
-      let largestOverflow = QUEEN_NAME_FONT_SIZE;
-
-      element.style.fontSize = `${smallestFit}px`;
-      if (element.scrollWidth > element.clientWidth) return;
-
-      while (largestOverflow - smallestFit > 0.1) {
-        const candidate = (smallestFit + largestOverflow) / 2;
-        element.style.fontSize = `${candidate}px`;
-
-        if (element.scrollWidth <= element.clientWidth) {
-          smallestFit = candidate;
-        } else {
-          largestOverflow = candidate;
-        }
-      }
-
-      element.style.fontSize = `${smallestFit}px`;
-    };
-
-    fitName();
-
-    const observer = typeof ResizeObserver === "undefined"
-      ? null
-      : new ResizeObserver(fitName);
-    if (observer && nameRef.current) observer.observe(nameRef.current);
-
-    let active = true;
-    document.fonts?.ready.then(() => {
-      if (active) fitName();
-    });
-
+    if (typeof ResizeObserver === "undefined") return;
+    const row = rowRef.current;
+    const probe = probeRef.current;
+    const measurement = { row, availableWidth: 0, nameWidth: 0 };
+    nameObserver ??= new ResizeObserver(fitQueenNames);
+    for (const element of [row, probe]) {
+      nameMeasurements.set(element, measurement);
+      nameObserver.observe(element);
+    }
     return () => {
-      active = false;
-      observer?.disconnect();
+      for (const element of [row, probe]) {
+        nameObserver.unobserve(element);
+        nameMeasurements.delete(element);
+      }
     };
-  }, [children]);
+  }, []);
 
   return (
-    <span
-      ref={nameRef}
-      style={{ ...styles.queenName, ...(onClick ? { cursor: "pointer" } : {}) }}
-      onClick={onClick}
-    >
-      {children}
-    </span>
+    <div ref={rowRef} style={styles.queenNameRow}>
+      <span
+        style={{ ...styles.queenName, fontSize: `var(--queen-name-size, ${QUEEN_NAME_FONT_SIZE}px)`, ...(onClick ? { cursor: "pointer" } : {}) }}
+        onClick={onClick}
+      >
+        {children}
+      </span>
+      <span aria-hidden="true" style={styles.queenNameProbeClip}>
+        <span ref={probeRef} style={{ ...styles.queenName, ...styles.queenNameProbe }}>
+          {children}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -290,11 +295,9 @@ export default function LookCard({ look, userVote = null, voteStatus, onVote, he
   return (
     <div className="look-card" style={styles.card}>
       <div style={styles.cardHeader}>
-        <div style={styles.queenNameRow}>
-          <ShrinkToFitName onClick={queenIsLink ? () => router.push(queenHref) : undefined}>
-            {look.display_name || look.appearanceDisplayName}
-          </ShrinkToFitName>
-        </div>
+        <ShrinkToFitName onClick={queenIsLink ? () => router.push(queenHref) : undefined}>
+          {look.display_name || look.appearanceDisplayName}
+        </ShrinkToFitName>
 
         <div style={styles.metadataRegion}>
           <div style={styles.categoryWrapper}>
@@ -396,18 +399,13 @@ const styles = {
   },
   queenNameRow: {
     width: "100%",
-    height: "23px",
     minWidth: 0,
-    display: "flex",
-    alignItems: "center",
+    position: "relative",
   },
   queenName: {
     display: "block",
-    width: "100%",
-    height: "23px",
-    overflow: "hidden",
-    whiteSpace: "nowrap",
-    textOverflow: "ellipsis",
+    minHeight: "23px",
+    overflowWrap: "anywhere",
     textTransform: "uppercase",
     letterSpacing: "0.04em",
     fontWeight: 500,
@@ -415,6 +413,17 @@ const styles = {
     lineHeight: "22px",
     textAlign: "center",
     color: "var(--theme-element-text-primary)",
+  },
+  queenNameProbeClip: {
+    position: "absolute",
+    inset: 0,
+    overflow: "hidden",
+    visibility: "hidden",
+    pointerEvents: "none",
+  },
+  queenNameProbe: {
+    width: "max-content",
+    whiteSpace: "nowrap",
   },
   metadataRegion: {
     height: "56px",
