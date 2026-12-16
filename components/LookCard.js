@@ -495,7 +495,7 @@ const styles = {
     padding: "0 4px",
     boxSizing: "border-box",
     fontSize: "11px",
-    fontWeight: 300,
+    fontWeight: 400,
     lineHeight: 1.1,
     letterSpacing: "0.06em",
     textTransform: "uppercase",
@@ -600,7 +600,7 @@ const styles = {
   voteNote: {
     fontSize: "13px",
     lineHeight: 1.25,
-    fontWeight: 300,
+    fontWeight: 400,
     letterSpacing: "0.06em",
     textAlign: "center",
     fontStyle: "italic",
@@ -612,7 +612,7 @@ const styles = {
   },
   publicNote: {
     fontSize: "12px",
-    fontWeight: 300,
+    fontWeight: 400,
     letterSpacing: "0.06em",
     color: "var(--theme-element-text-secondary)",
     textAlign: "center",
